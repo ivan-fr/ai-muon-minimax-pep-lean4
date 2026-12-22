@@ -1,0 +1,595 @@
+{
+  "hardware": {
+    "gpu_name": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+    "compute_capability": "sm_120",
+    "vram_gb": 94.97,
+    "pytorch_version": "2.8.0+cu129",
+    "cuda_version": "12.9"
+  },
+  "benchmark_a_matrix_polar": {
+    "polar_1024": {
+      "kappa1e3_eta0": {
+        "KellerJordan_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.8434451222419739,
+          "median_frob_err": 0.22858892381191254
+        },
+        "PolarExpress_raw_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 1.0463827848434448,
+          "median_frob_err": 0.12918375432491302
+        },
+        "PolarExpress_101_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.44995418190956116,
+          "median_frob_err": 0.12499721348285675
+        },
+        "R1_Clean_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.4185040593147278,
+          "median_frob_err": 0.11765427142381668
+        },
+        "R3_Robust5_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.5656509399414062,
+          "median_frob_err": 0.17830894887447357
+        },
+        "R5_e2_10pct_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.9486314058303833,
+          "median_frob_err": 0.23397906124591827
+        },
+        "R6_Fast4_5pct": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.9838296175003052,
+          "median_frob_err": 0.3256615996360779
+        },
+        "R7_Ultra3_10pct": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.9997748732566833,
+          "median_frob_err": 0.5932592749595642
+        },
+        "R8_k6_e4_5pct": {
+          "blowup_pct": 0.0,
+          "median_op_err": 1.4855093955993652,
+          "median_frob_err": 0.4207489788532257
+        }
+      },
+      "kappa1e3_eta0p9_LEAN_THRESHOLD": {
+        "KellerJordan_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.8398187160491943,
+          "median_frob_err": 0.22825871407985687
+        },
+        "PolarExpress_raw_5": {
+          "blowup_pct": 100.0,
+          "median_op_err": null,
+          "median_frob_err": null
+        },
+        "PolarExpress_101_5": {
+          "blowup_pct": 100.0,
+          "median_op_err": null,
+          "median_frob_err": null
+        },
+        "R1_Clean_5": {
+          "blowup_pct": 100.0,
+          "median_op_err": null,
+          "median_frob_err": null
+        },
+        "R3_Robust5_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.5660169124603271,
+          "median_frob_err": 0.17815431952476501
+        },
+        "R5_e2_10pct_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.9462489485740662,
+          "median_frob_err": 0.232784703373909
+        },
+        "R6_Fast4_5pct": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.9840540289878845,
+          "median_frob_err": 0.324312299489975
+        },
+        "R7_Ultra3_10pct": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.9997694492340088,
+          "median_frob_err": 0.5922322869300842
+        },
+        "R8_k6_e4_5pct": {
+          "blowup_pct": 0.0,
+          "median_op_err": 1.4853917360305786,
+          "median_frob_err": 0.42086875438690186
+        }
+      },
+      "kappa1e3_eta2": {
+        "KellerJordan_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.8365437984466553,
+          "median_frob_err": 0.227426216006279
+        },
+        "PolarExpress_raw_5": {
+          "blowup_pct": 100.0,
+          "median_op_err": null,
+          "median_frob_err": null
+        },
+        "PolarExpress_101_5": {
+          "blowup_pct": 100.0,
+          "median_op_err": null,
+          "median_frob_err": null
+        },
+        "R1_Clean_5": {
+          "blowup_pct": 100.0,
+          "median_op_err": null,
+          "median_frob_err": null
+        },
+        "R3_Robust5_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.5659893155097961,
+          "median_frob_err": 0.17828772962093353
+        },
+        "R5_e2_10pct_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.9460114240646362,
+          "median_frob_err": 0.23094385862350464
+        },
+        "R6_Fast4_5pct": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.983628511428833,
+          "median_frob_err": 0.32255199551582336
+        },
+        "R7_Ultra3_10pct": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.9997692704200745,
+          "median_frob_err": 0.5909543633460999
+        },
+        "R8_k6_e4_5pct": {
+          "blowup_pct": 0.0,
+          "median_op_err": 1.4852148294448853,
+          "median_frob_err": 0.42231884598731995
+        }
+      },
+      "kappa1e3_eta5": {
+        "KellerJordan_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.8281106352806091,
+          "median_frob_err": 0.2261122465133667
+        },
+        "PolarExpress_raw_5": {
+          "blowup_pct": 100.0,
+          "median_op_err": null,
+          "median_frob_err": null
+        },
+        "PolarExpress_101_5": {
+          "blowup_pct": 100.0,
+          "median_op_err": null,
+          "median_frob_err": null
+        },
+        "R1_Clean_5": {
+          "blowup_pct": 100.0,
+          "median_op_err": null,
+          "median_frob_err": null
+        },
+        "R3_Robust5_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.5659247040748596,
+          "median_frob_err": 0.17887970805168152
+        },
+        "R5_e2_10pct_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.9434284567832947,
+          "median_frob_err": 0.2263217568397522
+        },
+        "R6_Fast4_5pct": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.9824732542037964,
+          "median_frob_err": 0.3180549144744873
+        },
+        "R7_Ultra3_10pct": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.9997299909591675,
+          "median_frob_err": 0.5875580310821533
+        },
+        "R8_k6_e4_5pct": {
+          "blowup_pct": 0.0,
+          "median_op_err": 1.4854166507720947,
+          "median_frob_err": 0.4204394519329071
+        }
+      },
+      "kappa1e2_eta5": {
+        "KellerJordan_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.5624480843544006,
+          "median_frob_err": 0.19689971208572388
+        },
+        "PolarExpress_raw_5": {
+          "blowup_pct": 100.0,
+          "median_op_err": null,
+          "median_frob_err": null
+        },
+        "PolarExpress_101_5": {
+          "blowup_pct": 100.0,
+          "median_op_err": null,
+          "median_frob_err": null
+        },
+        "R1_Clean_5": {
+          "blowup_pct": 100.0,
+          "median_op_err": null,
+          "median_frob_err": null
+        },
+        "R3_Robust5_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.5699067711830139,
+          "median_frob_err": 0.16099175810813904
+        },
+        "R5_e2_10pct_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.0192563459277153,
+          "median_frob_err": 0.02049560472369194
+        },
+        "R6_Fast4_5pct": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.056764114648103714,
+          "median_frob_err": 0.025846417993307114
+        },
+        "R7_Ultra3_10pct": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.9507738947868347,
+          "median_frob_err": 0.3168673515319824
+        },
+        "R8_k6_e4_5pct": {
+          "blowup_pct": 0.0,
+          "median_op_err": 1.4844948053359985,
+          "median_frob_err": 0.4237058758735657
+        }
+      },
+      "kappa1e2_eta10": {
+        "KellerJordan_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.5630163550376892,
+          "median_frob_err": 0.19749562442302704
+        },
+        "PolarExpress_raw_5": {
+          "blowup_pct": 100.0,
+          "median_op_err": null,
+          "median_frob_err": null
+        },
+        "PolarExpress_101_5": {
+          "blowup_pct": 100.0,
+          "median_op_err": null,
+          "median_frob_err": null
+        },
+        "R1_Clean_5": {
+          "blowup_pct": 100.0,
+          "median_op_err": null,
+          "median_frob_err": null
+        },
+        "R3_Robust5_5": {
+          "blowup_pct": 100.0,
+          "median_op_err": null,
+          "median_frob_err": null
+        },
+        "R5_e2_10pct_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.019110027700662613,
+          "median_frob_err": 0.020505711436271667
+        },
+        "R6_Fast4_5pct": {
+          "blowup_pct": 100.0,
+          "median_op_err": null,
+          "median_frob_err": null
+        },
+        "R7_Ultra3_10pct": {
+          "blowup_pct": 0.0,
+          "median_op_err": 0.9460118412971497,
+          "median_frob_err": 0.30724912881851196
+        },
+        "R8_k6_e4_5pct": {
+          "blowup_pct": 100.0,
+          "median_op_err": null,
+          "median_frob_err": null
+        }
+      },
+      "kappa1e4_eta5": {
+        "KellerJordan_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 1.0000947713851929,
+          "median_frob_err": 0.4682699143886566
+        },
+        "PolarExpress_raw_5": {
+          "blowup_pct": 100.0,
+          "median_op_err": null,
+          "median_frob_err": null
+        },
+        "PolarExpress_101_5": {
+          "blowup_pct": 100.0,
+          "median_op_err": null,
+          "median_frob_err": null
+        },
+        "R1_Clean_5": {
+          "blowup_pct": 100.0,
+          "median_op_err": null,
+          "median_frob_err": null
+        },
+        "R3_Robust5_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 1.0001440048217773,
+          "median_frob_err": 0.4094843566417694
+        },
+        "R5_e2_10pct_5": {
+          "blowup_pct": 0.0,
+          "median_op_err": 1.000062108039856,
+          "median_frob_err": 0.4924626052379608
+        },
+        "R6_Fast4_5pct": {
+          "blowup_pct": 0.0,
+          "median_op_err": 1.0000957250595093,
+          "median_frob_err": 0.5458270907402039
+        },
+        "R7_Ultra3_10pct": {
+          "blowup_pct": 0.0,
+          "median_op_err": 1.0002189874649048,
+          "median_frob_err": 0.710259735584259
+        },
+        "R8_k6_e4_5pct": {
+          "blowup_pct": 0.0,
+          "median_op_err": 1.4847954511642456,
+          "median_frob_err": 0.5866642594337463
+        }
+      }
+    },
+    "timing_4096": {
+      "KellerJordan_5": {
+        "steps": 5,
+        "ms_per_call": 5.923938369750976,
+        "effective_tflops": 348.00907325554476
+      },
+      "PolarExpress_101_5": {
+        "steps": 5,
+        "ms_per_call": 6.0974784851074215,
+        "effective_tflops": 338.10439956700895
+      },
+      "R3_Robust5_5": {
+        "steps": 5,
+        "ms_per_call": 6.1121368408203125,
+        "effective_tflops": 337.2935449205869
+      },
+      "R6_Fast4_5pct": {
+        "steps": 4,
+        "ms_per_call": 4.913812637329102,
+        "effective_tflops": 335.63905736553636
+      },
+      "R7_Ultra3_10pct": {
+        "steps": 3,
+        "ms_per_call": 3.6914241790771483,
+        "effective_tflops": 335.08763047579
+      },
+      "R8_k6_e4_5pct": {
+        "steps": 6,
+        "ms_per_call": 7.3270721435546875,
+        "effective_tflops": 337.6384337463069
+      },
+      "speedup_R6_vs_PE5": 1.240885425460931,
+      "speedup_R7_vs_PE5": 1.651795672702069
+    }
+  },
+  "benchmark_b_power_iter": {
+    "power_iter_overshoot": {
+      "min": 1.0940170940170941,
+      "max": 1.1377777777777778,
+      "median": 1.1130434274673462
+    },
+    "methods": {
+      "PolarExpress_101 (Frob norm)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.6303296089172363,
+        "median_frob_err": 0.12383129447698593
+      },
+      "PolarExpress_101 (2-step PI)": {
+        "blowup_pct": 100.0,
+        "median_op_err": null,
+        "median_frob_err": null
+      },
+      "KellerJordan_5 (2-step PI)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.5644190907478333,
+        "median_frob_err": 0.19825561344623566
+      },
+      "Ours R3_Robust5 (2-step PI)": {
+        "blowup_pct": 100.0,
+        "median_op_err": null,
+        "median_frob_err": null
+      },
+      "Ours R5_e2_10pct (2-step PI)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.016182230785489082,
+        "median_frob_err": 0.019525626674294472
+      },
+      "Ours R6_Fast4 (2-step PI)": {
+        "blowup_pct": 100.0,
+        "median_op_err": null,
+        "median_frob_err": null
+      }
+    }
+  },
+  "benchmark_c_gpt_85m": {
+    "dataset": "TinyShakespeare (1,115,394 bytes)",
+    "params": 85543680,
+    "steps": 350,
+    "batch_size": 64,
+    "runs": {
+      "AdamW (baseline)": {
+        "nan_step": null,
+        "final_val_loss": 1.7597418650984764,
+        "ms_per_step": 75.47760094283149,
+        "tokens_per_sec": 217071.02233428997,
+        "val_history": [
+          {
+            "step": 58,
+            "val_loss": 2.51863794028759
+          },
+          {
+            "step": 116,
+            "val_loss": 2.4561044424772263
+          },
+          {
+            "step": 174,
+            "val_loss": 2.306228145956993
+          },
+          {
+            "step": 232,
+            "val_loss": 2.0375031530857086
+          },
+          {
+            "step": 290,
+            "val_loss": 1.8535129055380821
+          },
+          {
+            "step": 348,
+            "val_loss": 1.7620608359575272
+          },
+          {
+            "step": 350,
+            "val_loss": 1.7597418650984764
+          }
+        ]
+      },
+      "Muon KellerJordan (Frob, 5-step)": {
+        "nan_step": null,
+        "final_val_loss": 1.564308799803257,
+        "ms_per_step": 95.48218272285469,
+        "tokens_per_sec": 171592.22310151812,
+        "val_history": [
+          {
+            "step": 58,
+            "val_loss": 2.3412761092185974
+          },
+          {
+            "step": 116,
+            "val_loss": 1.8177303224802017
+          },
+          {
+            "step": 174,
+            "val_loss": 1.6435744911432266
+          },
+          {
+            "step": 232,
+            "val_loss": 1.5724673196673393
+          },
+          {
+            "step": 290,
+            "val_loss": 1.5348826944828033
+          },
+          {
+            "step": 348,
+            "val_loss": 1.5643335208296776
+          },
+          {
+            "step": 350,
+            "val_loss": 1.564308799803257
+          }
+        ]
+      },
+      "Muon PolarExpress 1.01 (Frob)": {
+        "nan_step": null,
+        "final_val_loss": 1.5830675512552261,
+        "ms_per_step": 95.49622779138319,
+        "tokens_per_sec": 171566.98624569504,
+        "val_history": [
+          {
+            "step": 58,
+            "val_loss": 2.2885448038578033
+          },
+          {
+            "step": 116,
+            "val_loss": 1.7980686873197556
+          },
+          {
+            "step": 174,
+            "val_loss": 1.6409484520554543
+          },
+          {
+            "step": 232,
+            "val_loss": 1.5630072355270386
+          },
+          {
+            "step": 290,
+            "val_loss": 1.5467590317130089
+          },
+          {
+            "step": 348,
+            "val_loss": 1.581962376832962
+          },
+          {
+            "step": 350,
+            "val_loss": 1.5830675512552261
+          }
+        ]
+      },
+      "Muon PolarExpress 1.01 (2-PI)": {
+        "nan_step": 0,
+        "final_val_loss": null,
+        "ms_per_step": 73.23425999493338,
+        "tokens_per_sec": 0.0,
+        "val_history": []
+      },
+      "Muon Ours R1 Clean (Frob)": {
+        "nan_step": null,
+        "final_val_loss": 1.5790344923734665,
+        "ms_per_step": 95.52136144002101,
+        "tokens_per_sec": 171521.84341811028,
+        "val_history": [
+          {
+            "step": 58,
+            "val_loss": 2.27223864197731
+          },
+          {
+            "step": 116,
+            "val_loss": 1.792482428252697
+          },
+          {
+            "step": 174,
+            "val_loss": 1.6335335448384285
+          },
+          {
+            "step": 232,
+            "val_loss": 1.5656850636005402
+          },
+          {
+            "step": 290,
+            "val_loss": 1.543192282319069
+          },
+          {
+            "step": 348,
+            "val_loss": 1.5788031965494156
+          },
+          {
+            "step": 350,
+            "val_loss": 1.5790344923734665
+          }
+        ]
+      },
+      "Muon Ours R3 Robust-5% (2-PI)": {
+        "nan_step": 1,
+        "final_val_loss": null,
+        "ms_per_step": 172.11103401496075,
+        "tokens_per_sec": 95194.36155717837,
+        "val_history": []
+      },
+      "Muon Ours R5 e2-10% (2-PI)": {
+        "nan_step": 1,
+        "final_val_loss": null,
+        "ms_per_step": 172.03659302322194,
+        "tokens_per_sec": 95235.55257681978,
+        "val_history": []
+      },
+      "Muon Ours R6 Fast-4 (2-PI, -20%)": {
+        "nan_step": 1,
+        "final_val_loss": null,
+        "ms_per_step": 167.65282998676412,
+        "tokens_per_sec": 97725.75864835379,
+        "val_history": []
+      }
+    }
+  }
+}

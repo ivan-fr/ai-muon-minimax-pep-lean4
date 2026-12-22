@@ -1,0 +1,222 @@
+{
+  "dataset": "enwik8 (90M train / 5M val bytes, 0.09 epoch)",
+  "params": 85543680,
+  "steps": 500,
+  "batch_size": 64,
+  "runs": {
+    "AdamW (baseline, lr=6e-4)": {
+      "nan_step": null,
+      "final_val_loss": 1.5707543641328812,
+      "bpb": 2.266119531589205,
+      "ms_per_step": 74.7810528720147,
+      "tokens_per_sec": 219092.93023783277,
+      "val_history": [
+        {
+          "step": 100,
+          "val_loss": 2.6038283705711365
+        },
+        {
+          "step": 200,
+          "val_loss": 2.2835356096426644
+        },
+        {
+          "step": 300,
+          "val_loss": 1.892287438114484
+        },
+        {
+          "step": 400,
+          "val_loss": 1.6690387924512227
+        },
+        {
+          "step": 500,
+          "val_loss": 1.5707543641328812
+        }
+      ]
+    },
+    "KellerJordan 5 (Frob, lr=0.02)": {
+      "nan_step": null,
+      "final_val_loss": 1.2694606631994247,
+      "bpb": 1.8314446034014247,
+      "ms_per_step": 96.75754619797226,
+      "tokens_per_sec": 169330.46200321437,
+      "val_history": [
+        {
+          "step": 100,
+          "val_loss": 2.1246669391791024
+        },
+        {
+          "step": 200,
+          "val_loss": 1.6242502133051555
+        },
+        {
+          "step": 300,
+          "val_loss": 1.4386020104090373
+        },
+        {
+          "step": 400,
+          "val_loss": 1.3266835510730743
+        },
+        {
+          "step": 500,
+          "val_loss": 1.2694606631994247
+        }
+      ]
+    },
+    "PolarExpress 1.01 (Frob, 5-st)": {
+      "nan_step": null,
+      "final_val_loss": 1.278976748387019,
+      "bpb": 1.8451734123102437,
+      "ms_per_step": 96.74671644804766,
+      "tokens_per_sec": 169349.41671946147,
+      "val_history": [
+        {
+          "step": 100,
+          "val_loss": 2.1103894114494324
+        },
+        {
+          "step": 200,
+          "val_loss": 1.6191231956084569
+        },
+        {
+          "step": 300,
+          "val_loss": 1.4437254518270493
+        },
+        {
+          "step": 400,
+          "val_loss": 1.3363665044307709
+        },
+        {
+          "step": 500,
+          "val_loss": 1.278976748387019
+        }
+      ]
+    },
+    "Ours R1 Clean (Frob, 5-st)": {
+      "nan_step": null,
+      "final_val_loss": 1.2760024170080821,
+      "bpb": 1.8408823591798913,
+      "ms_per_step": 96.93262516800314,
+      "tokens_per_sec": 169024.61861115732,
+      "val_history": [
+        {
+          "step": 100,
+          "val_loss": 2.1103499631086984
+        },
+        {
+          "step": 200,
+          "val_loss": 1.6206867098808289
+        },
+        {
+          "step": 300,
+          "val_loss": 1.440532182653745
+        },
+        {
+          "step": 400,
+          "val_loss": 1.3322170029083888
+        },
+        {
+          "step": 500,
+          "val_loss": 1.2760024170080821
+        }
+      ]
+    },
+    "Ours R3 Robust-5% (Frob, 5-st)": {
+      "nan_step": null,
+      "final_val_loss": 1.2814548561970394,
+      "bpb": 1.8487485661585485,
+      "ms_per_step": 96.97918129799655,
+      "tokens_per_sec": 168943.47612252395,
+      "val_history": [
+        {
+          "step": 100,
+          "val_loss": 2.1010700265566506
+        },
+        {
+          "step": 200,
+          "val_loss": 1.616879145304362
+        },
+        {
+          "step": 300,
+          "val_loss": 1.4455010642608006
+        },
+        {
+          "step": 400,
+          "val_loss": 1.3379244456688564
+        },
+        {
+          "step": 500,
+          "val_loss": 1.2814548561970394
+        }
+      ]
+    },
+    "Ours R6 Fast-4 (Frob, 4-st)": {
+      "nan_step": null,
+      "final_val_loss": 1.2925690859556198,
+      "bpb": 1.864783010314553,
+      "ms_per_step": 93.42354407196399,
+      "tokens_per_sec": 175373.35114775173,
+      "val_history": [
+        {
+          "step": 100,
+          "val_loss": 2.1599182883898416
+        },
+        {
+          "step": 200,
+          "val_loss": 1.6691457629203796
+        },
+        {
+          "step": 300,
+          "val_loss": 1.4700031727552414
+        },
+        {
+          "step": 400,
+          "val_loss": 1.3528568148612976
+        },
+        {
+          "step": 500,
+          "val_loss": 1.2925690859556198
+        }
+      ]
+    },
+    "PolarExpress 1.01 (Warm 2-PI)": {
+      "nan_step": 30,
+      "final_val_loss": null,
+      "bpb": null,
+      "ms_per_step": 103.8926321004207,
+      "tokens_per_sec": 157701.26975090522,
+      "val_history": []
+    },
+    "KellerJordan 5 (Warm 2-PI)": {
+      "nan_step": 40,
+      "final_val_loss": null,
+      "bpb": null,
+      "ms_per_step": 101.53342712510494,
+      "tokens_per_sec": 161365.57647967865,
+      "val_history": []
+    },
+    "Ours R3 Robust-5% (Warm 2-PI)": {
+      "nan_step": 37,
+      "final_val_loss": null,
+      "bpb": null,
+      "ms_per_step": 101.42795016243424,
+      "tokens_per_sec": 161533.38378387265,
+      "val_history": []
+    },
+    "Ours R5 e2-10% (Warm 2-PI)": {
+      "nan_step": 39,
+      "final_val_loss": null,
+      "bpb": null,
+      "ms_per_step": 101.36310646208959,
+      "tokens_per_sec": 161636.7194323086,
+      "val_history": []
+    },
+    "Ours R6 Fast-4 (Warm 2-PI)": {
+      "nan_step": 34,
+      "final_val_loss": null,
+      "bpb": null,
+      "ms_per_step": 98.08149776483118,
+      "tokens_per_sec": 167044.7574045384,
+      "val_history": []
+    }
+  }
+}

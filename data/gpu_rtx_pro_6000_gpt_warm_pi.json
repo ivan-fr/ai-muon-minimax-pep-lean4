@@ -1,0 +1,263 @@
+{
+  "dataset": "TinyShakespeare (1,115,394 bytes)",
+  "params": 85543680,
+  "steps": 400,
+  "batch_size": 64,
+  "runs": {
+    "AdamW (baseline)": {
+      "nan_step": null,
+      "final_val_loss": 1.6120709031820297,
+      "ms_per_step": 73.62090618247748,
+      "tokens_per_sec": 222545.48129834834,
+      "overshoot_med": null,
+      "overshoot_max": null,
+      "val_history": [
+        {
+          "step": 80,
+          "val_loss": 2.474060520529747
+        },
+        {
+          "step": 160,
+          "val_loss": 2.268820881843567
+        },
+        {
+          "step": 240,
+          "val_loss": 1.8865282908082008
+        },
+        {
+          "step": 320,
+          "val_loss": 1.6940017268061638
+        },
+        {
+          "step": 400,
+          "val_loss": 1.6120709031820297
+        }
+      ]
+    },
+    "KellerJordan 5 (Frob)": {
+      "nan_step": null,
+      "final_val_loss": 1.6309576705098152,
+      "ms_per_step": 93.30819506998523,
+      "tokens_per_sec": 175590.1503368625,
+      "overshoot_med": null,
+      "overshoot_max": null,
+      "val_history": [
+        {
+          "step": 80,
+          "val_loss": 2.0691941678524017
+        },
+        {
+          "step": 160,
+          "val_loss": 1.6603787541389465
+        },
+        {
+          "step": 240,
+          "val_loss": 1.5463416129350662
+        },
+        {
+          "step": 320,
+          "val_loss": 1.5565559267997742
+        },
+        {
+          "step": 400,
+          "val_loss": 1.6309576705098152
+        }
+      ]
+    },
+    "PolarExpress 1.01 (Frob, 5-step)": {
+      "nan_step": null,
+      "final_val_loss": 1.6558759585022926,
+      "ms_per_step": 93.25995367253199,
+      "tokens_per_sec": 175680.97940011745,
+      "overshoot_med": null,
+      "overshoot_max": null,
+      "val_history": [
+        {
+          "step": 80,
+          "val_loss": 2.0523652732372284
+        },
+        {
+          "step": 160,
+          "val_loss": 1.659996286034584
+        },
+        {
+          "step": 240,
+          "val_loss": 1.5589719042181969
+        },
+        {
+          "step": 320,
+          "val_loss": 1.5736340209841728
+        },
+        {
+          "step": 400,
+          "val_loss": 1.6558759585022926
+        }
+      ]
+    },
+    "Ours R1 Clean (Frob, 5-step)": {
+      "nan_step": null,
+      "final_val_loss": 1.6463592424988747,
+      "ms_per_step": 93.4239312425052,
+      "tokens_per_sec": 175372.62435971812,
+      "overshoot_med": null,
+      "overshoot_max": null,
+      "val_history": [
+        {
+          "step": 80,
+          "val_loss": 2.0492732524871826
+        },
+        {
+          "step": 160,
+          "val_loss": 1.6557411178946495
+        },
+        {
+          "step": 240,
+          "val_loss": 1.5456625148653984
+        },
+        {
+          "step": 320,
+          "val_loss": 1.5643221512436867
+        },
+        {
+          "step": 400,
+          "val_loss": 1.6463592424988747
+        }
+      ]
+    },
+    "Ours R6 Fast-4 (Frob, 4-step)": {
+      "nan_step": null,
+      "final_val_loss": 1.5869103372097015,
+      "ms_per_step": 89.99727953749243,
+      "tokens_per_sec": 182049.9473339581,
+      "overshoot_med": null,
+      "overshoot_max": null,
+      "val_history": [
+        {
+          "step": 80,
+          "val_loss": 2.09610053896904
+        },
+        {
+          "step": 160,
+          "val_loss": 1.701689325273037
+        },
+        {
+          "step": 240,
+          "val_loss": 1.5637549683451653
+        },
+        {
+          "step": 320,
+          "val_loss": 1.5439142137765884
+        },
+        {
+          "step": 400,
+          "val_loss": 1.5869103372097015
+        }
+      ]
+    },
+    "Ours R7 Ultra-3 (Frob, 3-step)": {
+      "nan_step": null,
+      "final_val_loss": 1.5674619153141975,
+      "ms_per_step": 86.24946658252156,
+      "tokens_per_sec": 189960.5951107437,
+      "overshoot_med": null,
+      "overshoot_max": null,
+      "val_history": [
+        {
+          "step": 80,
+          "val_loss": 2.4385371059179306
+        },
+        {
+          "step": 160,
+          "val_loss": 1.9494738429784775
+        },
+        {
+          "step": 240,
+          "val_loss": 1.699498325586319
+        },
+        {
+          "step": 320,
+          "val_loss": 1.606139525771141
+        },
+        {
+          "step": 400,
+          "val_loss": 1.5674619153141975
+        }
+      ]
+    },
+    "PolarExpress 1.01 (Warm 1-PI)": {
+      "nan_step": null,
+      "final_val_loss": 5.531247854232788,
+      "ms_per_step": 96.70446111747879,
+      "tokens_per_sec": 169423.4145009747,
+      "overshoot_med": 0.9997354745864868,
+      "overshoot_max": 0.9998392957857992,
+      "val_history": [
+        {
+          "step": 80,
+          "val_loss": 5.53125
+        },
+        {
+          "step": 160,
+          "val_loss": 5.531251668930054
+        },
+        {
+          "step": 240,
+          "val_loss": 5.53125
+        },
+        {
+          "step": 320,
+          "val_loss": 5.53125
+        },
+        {
+          "step": 400,
+          "val_loss": 5.531247854232788
+        }
+      ]
+    },
+    "KellerJordan 5 (Warm 1-PI)": {
+      "nan_step": 23,
+      "final_val_loss": null,
+      "ms_per_step": 99.90477113119003,
+      "tokens_per_sec": 163996.17169920082,
+      "overshoot_med": 0.9998393058776855,
+      "overshoot_max": 1.0429450358444416,
+      "val_history": []
+    },
+    "Ours R3 Robust-5% (Warm 1-PI)": {
+      "nan_step": 19,
+      "final_val_loss": null,
+      "ms_per_step": 99.13141494708773,
+      "tokens_per_sec": 165275.55879985276,
+      "overshoot_med": 0.9998393058776855,
+      "overshoot_max": 0.9998392957857992,
+      "val_history": []
+    },
+    "Ours R5 e2-10% (Warm 1-PI)": {
+      "nan_step": 22,
+      "final_val_loss": null,
+      "ms_per_step": 100.33577136346139,
+      "tokens_per_sec": 163291.7131882085,
+      "overshoot_med": 0.9998393058776855,
+      "overshoot_max": 1.1007778213661874,
+      "val_history": []
+    },
+    "Ours R6 Fast-4 (Warm 1-PI)": {
+      "nan_step": 20,
+      "final_val_loss": null,
+      "ms_per_step": 97.39608724921709,
+      "tokens_per_sec": 168220.31010421008,
+      "overshoot_med": 0.9998393058776855,
+      "overshoot_max": 1.000424145608823,
+      "val_history": []
+    },
+    "Ours R7 Ultra-3 (Warm 1-PI)": {
+      "nan_step": 72,
+      "final_val_loss": null,
+      "ms_per_step": 88.81750680545035,
+      "tokens_per_sec": 184468.1368492837,
+      "overshoot_med": 1.0000230073928833,
+      "overshoot_max": 1.0127097428686886,
+      "val_history": []
+    }
+  }
+}

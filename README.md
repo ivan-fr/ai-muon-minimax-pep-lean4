@@ -1,10 +1,10 @@
-# Pure-Kernel Lean 4 Certification of Exact `bfloat16` Newton–Schulz Schedules, Polar Express Blowup Counterexamples, and Nonconvex PEP Bounds for Muon (v1.0.0)
+# Pure-Kernel Lean 4 Certification of Exact `bfloat16` Newton–Schulz Schedules, Polar Express Blowup Counterexamples, and Nonconvex PEP Bounds for Muon (v1.1.0)
 
 **Author:** Ivan Bešević (Independent Researcher)  
-**Release:** `v1.0.0` (December 22, 2026)  
+**Release:** `v1.1.0` (December 22, 2026)  
 **License:** MIT
 
-This repository provides a standalone, zero-Mathlib **Lean 4.37.0** formalization (`MuonCert`, **157/157 public theorems** axiom-audited), three independent **zero-float exact-rational verifiers** (Python stdlib, strict C99 `-Werror`, pure-stdlib Julia), an adversarial **9/9 negative tamper test suite**, bit-exact empirical IEEE-754 `bfloat16` benchmarks, and the accompanying AMS LaTeX manuscript.
+This repository provides a standalone, zero-Mathlib **Lean 4.37.0** formalization (`MuonCert`, **157/157 public theorems** axiom-audited), three independent **zero-float exact-rational verifiers** (Python stdlib, strict C99 `-Werror`, pure-stdlib Julia), an adversarial **9/9 negative tamper test suite**, bit-exact CPU and **real NVIDIA RTX PRO 6000 Blackwell Workstation (`sm_120`, 95 GB VRAM, PyTorch 2.8.0+cu129)** GPU benchmarks, and the accompanying AMS LaTeX manuscript.
 
 ---
 
@@ -69,11 +69,19 @@ clang -std=c99 -O2 -Wall -Wextra -Werror verifiers/c99/verify_muon_certs.c -o /t
 julia verifiers/julia/verify_muon_certs.jl
 ```
 
-### 5. Empirical Bit-Exact `bfloat16` Matrix & MLP Benchmarks + Vector PDF Figures
-*(Explicitly separated from the exact-rational formal verification chain above; requires `numpy` and `matplotlib`.)*
+### 5. Empirical Bit-Exact `bfloat16` CPU & NVIDIA Blackwell GPU Benchmarks + Vector PDF Figures
+*(Explicitly separated from the exact-rational formal verification chain above; CPU script requires `numpy` + `matplotlib`, GPU script requires CUDA PyTorch.)*
 ```bash
 python3 experiments/eval_bf16_empirical.py
+python3 experiments/eval_pytorch_muon_gpu.py --gpt-steps 350 --batch-size 64 --out data/gpu_rtx_pro_6000_results.json
+python3 experiments/plot_blackwell_fig5.py
 ```
+
+**Recorded Hardware Validation (NVIDIA RTX PRO 6000 Blackwell Workstation, `sm_120`, 95 GB VRAM, PyTorch 2.8.0+cu129):**
+- **`1024×1024` exact Lean 4 threshold (`scale = 1.009`):** `PolarExpress_raw_5` & `PolarExpress_101_5` both suffer **100% blowup (`inf`)**; `R3_Robust5_5` achieves **0% blowup** (`0.5660` vs Keller Jordan `0.8398`). At clean `scale = 1.000`, `R1_Clean_5` (`0.4185`) beats `PolarExpress_101_5` (`0.4500`).
+- **`4096×4096` CUDA-Event Tensor-Core timing (~338 TFLOP/s BF16):** `R6_Fast4` (`4.914 ms`) delivers **`1.241×`** and `R7_Ultra3` (`3.691 ms`) delivers **`1.652×`** real GPU speedup over 5-step Polar Express (`6.097 ms`).
+- **`2048×2048` 2-step Power Iteration (overshoot `1.094`–`1.138`):** `PolarExpress_101 (2-PI)` suffers **100% blowup**, while `R5_e2_10pct (2-PI)` achieves **0% blowup** and `0.0162` median error (**`38.9×`** tighter than Frobenius Polar Express `0.6303` and **`34.8×`** tighter than Keller Jordan `0.5644`).
+- **85.5M-Parameter 12-Layer GPT Pretraining on `enwik8` (500 steps = 8.2M tokens = 0.09 epoch, zero overfitting):** `R1_Clean` (`1.2760` / `1.841 bpb`) beats `PolarExpress_101` (`1.2790` / `1.845 bpb`) and `AdamW` (`1.5708` / `2.266 bpb`), `R3_Robust5` leads at steps 100 & 200 (`1.6169`), and 4-step `R6_Fast4` runs `+3.6%` faster end-to-end (`175,373 tok/s`).
 
 ### 6. Manuscript Compilation
 ```bash
@@ -85,9 +93,9 @@ tectonic paper/Muon_Minimax_BF16_PEP_Lean4.tex
 ## Repository Layout
 
 - `lean/` — Zero-Mathlib Lean 4.37.0 formalization (`OrderedField`, `OddPolyBernstein`, `ChebyshevMinimax`, `BF16Certificates`, `NonconvexPEP`, `Audit`)
-- `data/` — Certified `bfloat16` schedules (`bf16_schedules.json`), empirical results (`empirical_bf16_results.json`), and SHA-256 checksums (`SHA256SUMS.txt`)
+- `data/` — Certified `bfloat16` schedules (`bf16_schedules.json`), CPU empirical results (`empirical_bf16_results.json`), NVIDIA RTX PRO 6000 Blackwell GPU results (`gpu_rtx_pro_6000_*.json`), and SHA-256 checksums (`SHA256SUMS.txt`)
 - `verifiers/python/` — AST-audited zero-float Python verifier & 9-test negative tamper suite
 - `verifiers/c99/` — Strict C99 `-Werror` `__int128` zero-float verifier
 - `verifiers/julia/` — Pure-stdlib Julia `Rational{BigInt}` zero-float verifier
-- `experiments/` — Bit-exact IEEE-754 `bfloat16` matrix/MLP empirical evaluation & PDF figure generator
-- `paper/` — AMS LaTeX manuscript (`Muon_Minimax_BF16_PEP_Lean4.tex`, `.pdf`) and 4 vector PDF figures (`paper/figures/`)
+- `experiments/` — Bit-exact CPU & CUDA PyTorch `bfloat16` empirical scripts (`eval_bf16_empirical.py`, `eval_pytorch_muon_gpu.py`, `plot_blackwell_fig5.py`)
+- `paper/` — AMS LaTeX manuscript (`Muon_Minimax_BF16_PEP_Lean4.tex`, `.pdf`) and 5 vector PDF figures (`paper/figures/`)
