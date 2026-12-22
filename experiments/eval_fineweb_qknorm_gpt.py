@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Real FineWeb-10B (kjj0/fineweb10B-gpt2) 124M-Parameter Modern GPT-2 Pretraining Benchmark
+Real FineWeb-10B (kjj0/fineweb10B-gpt2) 162.2M-Parameter Modern GPT-2 Pretraining Benchmark
 (RoPE + QK-Norm + ReLU^2 MLP + Logit Softcap 30 + Flash SDPA + torch.compile)
 on NVIDIA RTX PRO 6000 Blackwell (CUDA bfloat16).
 
@@ -17,6 +17,7 @@ exact failure cause (NS_BLOWUP vs LOSS_NAN), and empirical spectral-norm oversho
 """
 
 import argparse
+import hashlib
 import json
 import math
 import pathlib
@@ -109,16 +110,36 @@ def build_schedules(device: torch.device):
 
 
 # =============================================================================
-# 2. Official FineWeb-10B (kjj0/fineweb10B-gpt2) Token Loader (+ enwik8 fallback)
+# 2. Official FineWeb-10B (kjj0/fineweb10B-gpt2) Pinned Token Loader (+ enwik8 fallback)
 # =============================================================================
+
+# Immutable HuggingFace dataset revision (lastModified: 2024-09-28T04:19:32Z) and exact LFS SHA-256 digests.
+FINEWEB_REVISION = "889765ea1f903759787add96995d81171b632d0c"
+FINEWEB_SHA256 = {
+    "fineweb_val_000000.bin": "5b95c8e0966f0861685b307b23dc5ae42b228ef74b28cb499784ae021f201640",
+    "fineweb_train_000001.bin": "771fa4a99b9fe0946ffb6e848b4ba5c6a9b0fe87860ebf03bc2c1c7e45f8178e",
+}
+
+
+def sha256_file(path: pathlib.Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
 
 def download_fineweb_shard(fname: str, dest_dir: pathlib.Path) -> pathlib.Path:
     dest = dest_dir / fname
-    if dest.is_file() and dest.stat().st_size > 1_000_000:
-        return dest
-    url = f"https://huggingface.co/datasets/kjj0/fineweb10B-gpt2/resolve/main/{fname}"
-    print(f"Downloading {url} ...")
-    urllib.request.urlretrieve(url, dest)
+    expected = FINEWEB_SHA256.get(fname)
+    if not (dest.is_file() and dest.stat().st_size > 1_000_000):
+        url = f"https://huggingface.co/datasets/kjj0/fineweb10B-gpt2/resolve/{FINEWEB_REVISION}/{fname}"
+        print(f"Downloading {url} ...")
+        urllib.request.urlretrieve(url, dest)
+    if expected is not None:
+        actual = sha256_file(dest)
+        if actual != expected:
+            raise RuntimeError(f"SHA-256 mismatch for {fname}: got {actual}, expected {expected}")
     return dest
 
 

@@ -135,14 +135,101 @@ def qdiv(a: Fraction, b: Fraction) -> Fraction:
     return a * Fraction(b.denominator, b.numerator)
 
 
+def check_thg_interp_pair(L: Fraction, xi: Fraction, fi: Fraction, gi: Fraction,
+                          xj: Fraction, fj: Fraction, gj: Fraction) -> bool:
+    """Exact Taylor-Hendrickx-Glineur F_{-L, L} two-point interpolation inequality
+    (including the +(g_i - g_j)^2 / (4 L) term)."""
+    if L <= 0:
+        return False
+    dx = xi - xj
+    dg = gi - gj
+    lhs = (gi + gj) * dx * Fraction(1, 2) - L * dx * dx * Fraction(1, 4) + qdiv(dg * dg, 4 * L)
+    return lhs <= fi - fj
+
+
+def eval_c11_sawtooth_spline(T: int, L: Fraction, m: Fraction, x: Fraction):
+    """Exact global C^{1,1}_L piecewise-quadratic sawtooth spline (F(x), G(x)) matching
+    MuonCert.smooth1d_signgd_zero_gap_real_function_lower."""
+    h = qdiv(m, L)
+    p0 = -Fraction(2 * T + 1, 1) * h
+    m2_over_L = qdiv(m * m, L)
+    m2_over_2L = qdiv(m * m, 2 * L)
+    FT = Fraction(2 * T + 1, 2) * m2_over_L
+    if x <= p0:
+        return (Fraction(0, 1), Fraction(0, 1))
+    if x >= 0:
+        return (FT + m * x, m)
+    # Landing ramp on [p0, p0 + h]
+    c0 = p0 + h
+    if x <= c0:
+        t = x - p0
+        return (L * Fraction(1, 2) * t * t, L * t)
+    # Sawtooth tiles r = 0..T-1 on [c_r, c_{r+1}] = [p0 + (2r+1)h, p0 + (2r+3)h]
+    for r in range(T):
+        cr = p0 + Fraction(2 * r + 1, 1) * h
+        br = cr + h
+        cr1 = br + h
+        Fr = Fraction(r, 1) * m2_over_L + m2_over_2L
+        Fb = Fr + m2_over_2L
+        if x <= br:
+            t = x - cr
+            return (Fr + m * t - L * Fraction(1, 2) * t * t, m - L * t)
+        if x <= cr1:
+            t = x - br
+            return (Fb + L * Fraction(1, 2) * t * t, L * t)
+    return (FT + m * x, m)
+
+
 def verify_zero_gap_sawtooth(T: int, L: Fraction, m: Fraction) -> bool:
     if L <= 0 or m <= 0:
         return False
     eta = qdiv(2 * m, L)
+    h = qdiv(m, L)
     delta0 = qdiv(Fraction(2 * T + 1, 2) * (m * m), L)
-    step_drop = eta * m - L * eta * eta * Fraction(1, 4)
-    terminal = qdiv(m * m, 2 * L)
-    return (L * eta * Fraction(1, 2) == m) and (T * step_drop + terminal == delta0)
+    # Verify exact SignGD trajectory on the global C^{1,1}_L spline for k = 0..T+2
+    pts = []
+    for k in range(T + 3):
+        xk = -Fraction(k, 1) * eta
+        fk, gk = eval_c11_sawtooth_spline(T, L, m, xk)
+        if k == 0 and fk != delta0:
+            return False
+        if k <= T and gk != m:
+            return False
+        if k > T and (fk != 0 or gk != 0):
+            return False
+        if qdiv(gk * gk, 2 * L) > fk:
+            return False
+        pts.append((xk, fk, gk))
+    # Verify adjacent transitions k -> k+1 (both directions) against FULL THG + Lipschitz
+    for k in range(T + 2):
+        xi, fi, gi = pts[k]
+        xj, fj, gj = pts[k + 1]
+        if not check_thg_interp_pair(L, xi, fi, gi, xj, fj, gj):
+            return False
+        if not check_thg_interp_pair(L, xj, fj, gj, xi, fi, gi):
+            return False
+        if abs(gi - gj) > L * abs(xi - xj):
+            return False
+    # For small horizons T <= 6, also check ALL PAIRS across knots, midpoints, and off-knot points!
+    if T <= 6:
+        p0 = -Fraction(2 * T + 1, 1) * h
+        sample_xs = [p0 - h, p0, p0 + h * Fraction(1, 3), Fraction(1, 1) * h]
+        for j in range(2 * T + 2):
+            sample_xs.append(p0 + Fraction(j, 1) * h)
+            sample_xs.append(p0 + Fraction(2 * j + 1, 2) * h)
+        vals = [(xv, *eval_c11_sawtooth_spline(T, L, m, xv)) for xv in sample_xs]
+        for xi, fi, gi in vals:
+            if fi < 0:
+                return False
+            for xj, fj, gj in vals:
+                if abs(gi - gj) > L * abs(xi - xj):
+                    return False
+                rem = abs(fj - fi - gi * (xj - xi))
+                if rem > L * Fraction(1, 2) * (xj - xi) * (xj - xi):
+                    return False
+                if not check_thg_interp_pair(L, xi, fi, gi, xj, fj, gj):
+                    return False
+    return True
 
 
 def ast_audit_zero_float(path: pathlib.Path) -> None:
@@ -312,10 +399,10 @@ def verify_all(root: pathlib.Path, check_paper: bool = False) -> None:
         assert tex_files, "No .tex file found under paper/"
         tex = tex_files[0].read_text(encoding="utf-8")
         # Verify key certified constants & exact theorem count synchronization
-        for token in ["157", "0.9917", "1.0084", "1.003", "1.009", "0.91739", "0.99135", "2T + 1"]:
+        for token in ["168", "SmoothFunction1D", "0.9917", "1.0084", "1.003", "1.009", "0.91739", "0.99135", "2T + 1"]:
             assert token in tex, f"Paper sync token missing in {tex_files[0].name}: {token}"
 
-    print("PYTHON ZERO-FLOAT VERIFIER PASS: 8/8 BF16 schedules, 2/2 ray-blowups, 1/1 KJ witness, 2/2 Chebyshev LBs, 51/51 zero-gap PEP witnesses verified in exact Q.")
+    print("PYTHON ZERO-FLOAT VERIFIER PASS: 8/8 BF16 schedules, 2/2 ray-blowups, 1/1 KJ witness, 2/2 Chebyshev LBs, 51/51 global C^{1,1}_L zero-gap PEP spline witnesses verified in exact Q.")
 
 
 def main() -> None:

@@ -39,7 +39,7 @@
 \address{Independent Researcher}
 \email{contact@ivan-besevic.org}
 
-\date{December 22, 2026 \quad (Release v1.2.0)}
+\date{December 22, 2026 \quad (Release v1.3.0)}
 
 \subjclass[2020]{65F25, 41A50, 90C26, 68V20, 68T07}
 \keywords{Muon optimizer, Newton--Schulz iteration, IEEE-754 bfloat16, minimax polynomial approximation, Performance Estimation Problem, Lean 4 formal verification}
@@ -49,14 +49,14 @@
 \begin{abstract}
 The Muon optimizer accelerates large-scale neural-network training by replacing matrix momentum updates with approximate polar factors computed via low-degree odd Newton--Schulz polynomials in IEEE-754 \bfsixteen{} arithmetic.
 Despite widespread adoption, two foundational gaps remain: (i) floating-point schedules derived in double precision lose stability margins when coefficients are rounded to \bfsixteen{} and spectral-norm estimates slightly overshoot $1$, and (ii) existing convergence bounds for inexact Muon have not been formally verified end-to-end from hardware-exact polynomial certificates to nonconvex stationarity guarantees.
-We address both gaps through a self-contained, zero-Mathlib, pure-kernel Lean 4.37.0 formalization (\leanid{MuonCert}, 157/157 public theorems axiom-audited over standard Lean axioms only, zero \leanid{sorry}, zero \leanid{native\_decide}) cross-checked by independent zero-float rational verifiers in Python, strict C99, and Julia.
+We address both gaps through a self-contained, zero-Mathlib, pure-kernel Lean 4.37.0 formalization (\leanid{MuonCert}, 168/168 public theorems axiom-audited over standard Lean axioms only, zero \leanid{sorry}, zero \leanid{native\_decide}) cross-checked by independent zero-float rational verifiers in Python, strict ISO C99 (\leanid{-pedantic -Werror}, zero compiler extensions), and Julia.
 
 Our formally certified contributions are fourfold.
 First, over any ordered field $K$, we give a pure-algebraic proof of global minimax optimality for single-step odd-cubic polar approximants on $[a,b]$ without real analysis (\leanid{cans\_cubic\_global\_minimax\_exact}), together with universal Chebyshev--Vandermonde lower bounds for single-step odd quintics proving that no odd quintic achieves uniform error below $91739/100000 = 0.91739$ on $[10^{-2},1]$ or $99135/100000 = 0.99135$ on $[10^{-3},1]$ (\leanid{quintic\_minimax\_lb\_1e2}, \leanid{quintic\_minimax\_lb\_1e3}).
 Second, we certify eight hardware-exact \bfsixteen{} dyadic multi-step schedules across $K \in \{3,4,5,6\}$, condition numbers up to $10^4$, initial spectral overshoots $\eta_0 \in [0\%,10\%]$, and adversarial per-step additive perturbations $|\xi_t| \le \rho$ (\leanid{all\_eight\_schedules\_bf16\_hardware\_exact}, \leanid{cert\_bf16\_*}), including a 5-step schedule on $[10^{-2}, 1.10]$ under $\rho = 2^{-7}$ ($2\times$ \bfsixteen{} ULP) whose output is universally enclosed in $[0.9917, 1.0084]$.
 Third, we prove two universal ray-blowup counterexamples for the exact \bfsixteen{}-rounded 5-step Polar Express schedules (\cite{Amsel2025PolarExpress}) even with zero per-step noise ($\rho = 0$): every initial singular value $x \ge 1003/1000 = 1.003$ explodes past $10^9$ for the unpadded schedule, and every $x \ge 1009/1000 = 1.009$ explodes past $10^{10}$ even with the $1.01$ safety scaling (\leanid{polar\_express\_unpadded\_bf16\_ray\_blowup}, \leanid{polar\_express\_pad101\_bf16\_ray\_blowup}).
-Fourth, we formalize nonconvex spectral-$L$-smoothness Performance Estimation Problem (PEP) descent for inexact $(c_-, c_+)$-polar Muon and EMA Momentum-Muon over arbitrary-dimension trajectories, proving the exact multiplicative polar penalty $c_+/c_-$ (certified down to $1.017\times$ for our 5-step $[10^{-2},1.10]$ schedule), and establish an exact zero-gap 1D $F_{-L,L}$ PEP bound $\min_{0 \le k \le T} |g_k| \le \sqrt{2 L \Delta_0 / (2T + 1)}$ ($\sqrt{2}\times$ sharper than the classical descent lemma) matched by an explicit witness for every $T \ge 0$ (\leanid{oned\_signgd\_zero\_gap\_pep\_upper}, \leanid{oned\_signgd\_zero\_gap\_sawtooth\_lower}).
-Separately from the formal proofs, bit-exact CPU simulations and native CUDA \bfsixteen{} Tensor-Core benchmarks on an NVIDIA RTX PRO 6000 Blackwell Workstation GPU (\leanid{sm\_120}, 95\,GB VRAM, PyTorch~2.8.0+cu129) confirm the exact $+0.9\%$ blowup threshold ($100\%$ failure of $1.01$-padded Polar Express vs.\ $0\%$ for R3 on $1024\times 1024$ matrices), measure $1.241\times$ (4-step R6) and $1.652\times$ (3-step R7) real GPU wall-clock speedups at $4096\times 4096$, achieve $38.9\times$ tighter polar accuracy under 2-step power iteration at $2048\times 2048$ (R5), and establish on 162.2M-parameter modern GPT-2 pretraining (\texttt{FineWeb-10B}, RoPE+QK-Norm+ReLU$^2$) that R5 with Block-4 power iteration attains the best validation loss ($5.1273$, beating spectral Keller Jordan $5.1410$, Frobenius Keller Jordan $5.2011$, and Frobenius Polar Express $5.2622$, while spectral Polar Express still blows up at step~26 even with $1.05\times$ extra padding) and 3-step R7 ($5.1654$) outperforms both 5-step Frobenius baselines.
+Fourth, we formalize nonconvex spectral-$L$-smoothness Performance Estimation Problem (PEP) descent for inexact $(c_-, c_+)$-polar Muon and EMA Momentum-Muon over arbitrary-dimension trajectories, proving the exact multiplicative polar penalty $c_+/c_-$ (certified down to $1.017\times$ for our 5-step $[10^{-2},1.10]$ schedule), and establish an exact zero-gap 1D $C^{1,1}_L$ ($F_{-L,L}$) PEP theorem $\min_{0 \le k \le T} |f'(x_k)| \le \sqrt{2 L \Delta_0 / (2T + 1)}$ ($\sqrt{2}\times$ sharper than the classical descent lemma) matched by an explicit globally $C^{1,1}_L$ piecewise-quadratic sawtooth spline function $f : K \to K$ with attained global minimum for every $T \ge 0$ (\leanid{smooth1d\_thg\_interp}, \leanid{smooth1d\_signgd\_zero\_gap\_pep\_upper}, \leanid{smooth1d\_signgd\_zero\_gap\_real\_function\_lower}).
+Separately from the formal proofs, bit-exact CPU simulations and native CUDA \bfsixteen{} Tensor-Core benchmarks on an NVIDIA RTX PRO 6000 Blackwell Workstation GPU (\leanid{sm\_120}, 95\,GB VRAM, PyTorch~2.8.0+cu129) confirm the exact $+0.9\%$ blowup threshold ($100\%$ failure of $1.01$-padded Polar Express vs.\ $0\%$ for R3 on $1024\times 1024$ matrices), measure $1.241\times$ (4-step R6) and $1.652\times$ (3-step R7) real GPU wall-clock speedups at $4096\times 4096$, achieve $38.9\times$ tighter polar accuracy under 2-step power iteration at $2048\times 2048$ (R5), and show in exploratory single-seed 500-step pretraining runs of a 162.2M-parameter modern GPT-2 model (\texttt{FineWeb-10B}, RoPE+QK-Norm+ReLU$^2$) that spectral Polar Express still blows up at step~26 even with $1.05\times$ extra padding while R5 with Block-4 power iteration trains cleanly with zero blowups ($5.1273$ validation loss vs.\ spectral Keller Jordan $5.1410$, Frobenius Keller Jordan $5.2011$, and Frobenius Polar Express $5.2622$) and 3-step R7 ($5.1654$) also completes with zero blowups.
 \end{abstract}
 
 \maketitle
@@ -88,7 +88,7 @@ Continuous error plots on dense grids cannot rule out inter-grid spikes, and sta
 
 \subsection{Summary of Contributions and Exact Scope}
 
-To eliminate both gaps with mathematical certainty, we construct a standalone, zero-Mathlib Lean 4.37.0 formalization (\leanid{MuonCert}) comprising 157 public theorems across six modules, independently re-verified by zero-float exact-rational verifiers in Python, strict C99 (\texttt{-Werror}), and Julia.
+To eliminate both gaps with mathematical certainty, we construct a standalone, zero-Mathlib Lean 4.37.0 formalization (\leanid{MuonCert}) comprising 168 public theorems across six modules, independently re-verified by zero-float exact-rational verifiers in Python, strict ISO C99 (\texttt{-std=c99 -pedantic -Werror}, zero compiler extensions), and Julia.
 Following strict formal-verification discipline, Table~\ref{tab:scope} separates what is machine-checked inside Lean 4's kernel from what is validated empirically.
 
 \begin{table}[htbp]
@@ -106,8 +106,8 @@ Odd-quintic LBs (Thm.~\ref{thm:quintic-lb}) & Universal single-step lower bounds
 8 \bfsixteen{} schedules (Thm.~\ref{thm:bf16-certs}) & Exact \bfsixteen{} bit encodings + continuous perturbed enclosures $[l_K, u_K]$ for all $x_0 \in [\varepsilon, 1+\eta_0]$, $|\xi_t| \le \rho$ & Lean 4 + Py/C99/Julia \\
 Polar Express blowups (Thm.~\ref{thm:ray-blowup}) & Exact \bfsixteen{}-rounded 5-step scalar blowups ($\ge 10^9$ for $x \ge 1.003$; $\ge 10^{10}$ for $x \ge 1.009$) & Lean 4 + Py/C99/Julia \\
 Inexact \& Momentum Muon PEP (Thms.~\ref{thm:inexact-pep}, \ref{thm:mom-pep}) & Nonconvex trajectory rates + 8 certified $c_+/c_-$ ratios over structured spectral-$L$-smooth models & Lean 4 kernel (abstract trajectory) \\
-1D $F_{-L,L}$ Zero-Gap PEP (Thm.~\ref{thm:zero-gap-1d}) & Tight bound $\sqrt{2L\Delta_0/(2T+1)}$ + explicit witness for all $T \ge 0$ (1D / rank-1 SignGD) & Lean 4 + Py/C99 \\
-$48 \times 48$ CPU \& Blackwell GPU tests (Sec.~\ref{sec:empirical}) & End-to-end \bfsixteen{} GEMM polar error ($1024^2$--$4096^2$), 2-PI, 85.5M \texttt{enwik8} \& 162.2M \texttt{FineWeb-10B} GPT-2 & Empirical NumPy / CUDA PyTorch \\
+1D $C^{1,1}_L$ Zero-Gap PEP (Thm.~\ref{thm:zero-gap-1d}) & Tight bound $\sqrt{2L\Delta_0/(2T+1)}$ + explicit global $C^{1,1}_L$ spline function $f : K \to K$ for all $T \ge 0$ & Lean 4 + Py/C99/Julia \\
+$48 \times 48$ CPU \& Blackwell GPU tests (Sec.~\ref{sec:empirical}) & End-to-end \bfsixteen{} GEMM polar error ($1024^2$--$4096^2$), 2-PI, \& exploratory single-seed 500-step GPT runs & Empirical NumPy / CUDA PyTorch \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -368,39 +368,59 @@ For any \leanid{tr : MomentumMuonTrajectory K} and any $T \ge 1$, the exact Lyap
 \]
 \end{theorem}
 
-\subsection{Exact Zero-Gap 1D $F_{-L,L}$ PEP Bound for SignGD / Rank-1 Muon}
+\subsection{Exact Zero-Gap 1D $C^{1,1}_L$ ($F_{-L,L}$) PEP Bound for SignGD / Rank-1 Muon}
 
 Standard nonconvex descent lemmas (such as Theorem~\ref{thm:inexact-pep} at $c_- = c_+ = 1$) give $\min_{k < T} |g_k| \le \sqrt{2 L \Delta_0 / T}$, ignoring both the exact two-point $L$-smooth interpolation inequality of Taylor, Hendrickx, and Glineur \cite{Taylor2017PEP} and the terminal descent lower bound $g_T^2 / (2L) \le f_T - f_*$.
-For 1D $L$-smooth nonconvex functions $F_{-L,L}$ under exact signed steps $x_{k+1} = x_k - \eta u_k$ ($u_k^2 = 1$, $g_k u_k = |g_k|$, corresponding to SignGD or rank-1 exact Muon), we formalize the exact trajectory structure \leanid{ExactSignGD1D K} encoding:
+To establish an exact zero duality gap over genuine $L$-smooth functions (and not merely over a discrete relaxation), we formalize the global $C^{1,1}_L$ function class \leanid{SmoothFunction1D K} over any ordered field $K$: a pair of global maps $f, g : K \to K$ together with $L > 0$ and $f_* \in K$ satisfying
 \begin{align}
-f_k - f_{k+1} &\ge \frac{1}{2}(g_k + g_{k+1})(x_k - x_{k+1}) - \frac{L}{4}(x_k - x_{k+1})^2, \label{eq:pep-interp} \\
-|g_k - g_{k+1}| &\le L |x_k - x_{k+1}|, \qquad
-\frac{g_k^2}{2L} \le f_k - f_*. \label{eq:pep-lip-lb}
+f(x) &\ge f_* \qquad (\forall x \in K), \label{eq:smooth1d-lb}\\
+|g(x) - g(y)| &\le L |x - y| \qquad (\forall x, y \in K), \label{eq:smooth1d-lip}\\
+\bigl|f(y) - f(x) - g(x)(y - x)\bigr| &\le \frac{L}{2}(y - x)^2 \qquad (\forall x, y \in K). \label{eq:smooth1d-taylor}
 \end{align}
+Over $K = \R$, \eqref{eq:smooth1d-taylor} implies $\bigl|\frac{f(x+h)-f(x)}{h} - g(x)\bigr| \le \frac{L}{2}|h| \to 0$ as $h \to 0$, so $f$ is everywhere differentiable with exact derivative $f'(x) = g(x)$ and globally $L$-Lipschitz derivative \eqref{eq:smooth1d-lip} (i.e., $f \in C^{1,1}_L(\R)$).
+From \eqref{eq:smooth1d-lb}--\eqref{eq:smooth1d-taylor} alone, we derive inside Lean 4's kernel (purely algebraically, without Mathlib) the \emph{full} Taylor--Hendrickx--Glineur $F_{-L,L}$ two-point interpolation inequality (\leanid{smooth1d\_thg\_interp}, including the $+\frac{1}{4L}(g(x)-g(y))^2$ term) and global descent lower bound (\leanid{smooth1d\_with\_lb}): for all $x, y \in K$,
+\begin{align}
+f(x) - f(y) &\ge \frac{1}{2}(g(x) + g(y))(x - y) - \frac{L}{4}(x - y)^2 + \frac{1}{4L}(g(x) - g(y))^2, \label{eq:pep-interp} \\
+\frac{g(x)^2}{2L} &\le f(x) - f_*. \label{eq:pep-lip-lb}
+\end{align}
+Indeed, \eqref{eq:pep-interp} follows immediately by applying the upper and lower halves of \eqref{eq:smooth1d-taylor} at the optimal intermediate point $z = \frac{x+y}{2} + \frac{g(y) - g(x)}{2L}$ and subtracting, while \eqref{eq:pep-lip-lb} follows from \eqref{eq:smooth1d-lb} and \eqref{eq:smooth1d-taylor} at $y = x - g(x)/L$.
+Consequently, every exact signed trajectory $x_{k+1} = x_k - \eta u_k$ ($u_k^2 = 1$, $g(x_k) u_k = |g(x_k)|$, corresponding to SignGD or rank-1 exact Muon) on any \leanid{fn : SmoothFunction1D K} automatically instantiates the full-interpolation discrete structure \leanid{ExactSignGD1D K} via \leanid{SmoothFunction1D.}\allowbreak\leanid{toExactSignGD1D}.
 
-\begin{theorem}[Exact Zero-Gap 1D $F_{-L,L}$ PEP Upper and Matching Lower Bound]\label{thm:zero-gap-1d}
+\begin{theorem}[Exact Zero-Gap 1D $C^{1,1}_L$ PEP Upper and Matching Real-Function Lower Bound]\label{thm:zero-gap-1d}
 Let $K$ be any ordered field and $T \in \N$.
 \begin{enumerate}
-\item \textbf{Upper bound} (\leanid{oned\_signgd\_zero\_gap\_pep\_upper}): for any \leanid{tr : ExactSignGD1D K} and any $m_* > 0$ with optimal stepsize $\eta = 2 m_* / L$ and initial suboptimality
+\item \textbf{Upper bound} (\leanid{smooth1d\_signgd\_zero\_gap\_pep\_upper}, \leanid{oned\_signgd\_zero\_gap\_pep\_upper}): for any global $C^{1,1}_L$ function \leanid{fn} of type \leanid{SmoothFunction1D K} (or any trajectory \leanid{tr} of type \leanid{ExactSignGD1D K}), any exact signed sequence $x_{k+1} = x_k - \eta u_k$ with optimal stepsize $\eta = 2 m_* / L$ ($m_* > 0$), and initial suboptimality
 \[
-f_0 - f_* \le \frac{2T + 1}{2 L} m_*^2 \qquad \Longleftrightarrow \qquad m_* \ge \sqrt{\frac{2 L \Delta_0}{2T + 1}},
+f(x_0) - f_* \le \frac{2T + 1}{2 L} m_*^2 \qquad \Longleftrightarrow \qquad m_* \ge \sqrt{\frac{2 L \Delta_0}{2T + 1}},
 \]
-there exists $k \in \{0, \dots, T\}$ such that $|g_k| \le m_*$.
-\item \textbf{Matching lower bound for every $T \ge 0$} (\leanid{oned\_signgd\_zero\_gap\_sawtooth\_lower}): for every $L > 0$ and $m_* > 0$ in $K$, there exists an explicit trajectory \leanid{tr : ExactSignGD1D K} with $\eta = 2 m_* / L$, exact equality $f_0 - f_* = \frac{2T + 1}{2L} m_*^2$, and $|g_k| = m_*$ for all $0 \le k \le T$.
+there exists $k \in \{0, \dots, T\}$ such that $|g(x_k)| \le m_*$.
+\item \textbf{Matching global $C^{1,1}_L$ real-function lower bound for every $T \ge 0$} (\leanid{smooth1d\_signgd\_zero\_gap\_real\_function\_lower}, \leanid{oned\_signgd\_zero\_gap\_sawtooth\_lower}): for every $L > 0$ and $m_* > 0$ in $K$, there exist an explicit global $C^{1,1}_L$ piecewise-quadratic spline function \leanid{fn : SmoothFunction1D K} (with $\mathrm{fn}.L = L$, $\mathrm{fn}.f_* = 0$, and an attained global minimizer $x_* \in K$ with $\mathrm{fn}.f(x_*) = 0$) and an exact SignGD trajectory $x_k = -k \eta$ ($\eta = 2 m_* / L$, $u_k = 1$) satisfying:
+\begin{itemize}
+\item $\mathrm{fn}.f(x_0) - \mathrm{fn}.f_* = \frac{2T + 1}{2L} m_*^2$ (exact equality),
+\item $|\mathrm{fn}.g(x_k)| = m_*$ for every $0 \le k \le T$ (exact zero duality gap on $C^{1,1}_L$), and
+\item $\mathrm{fn}.f(x_k) = 0$ and $\mathrm{fn}.g(x_k) = 0$ for every $k > T$ (so at $k = T \to T + 1$, $f(x_T) - f(x_{T+1}) = m_*^2 / (2L) \ge m_*^2 / (4L)$, strictly satisfying \eqref{eq:pep-interp}).
+\end{itemize}
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}[Proof sketch]
 For the upper bound, either some step $k < T$ has $g_k g_{k+1} \le 0$, in which case $|g_k| + |g_{k+1}| = |g_k - g_{k+1}| \le L \eta = 2 m_*$ forces $\min(|g_k|, |g_{k+1}|) \le m_*$; or else $g_k g_{k+1} > 0$ for every $k < T$.
-In the latter case, if $|g_k| > m_*$ for all $k \le T$, then $(g_k + g_{k+1}) u_k = |g_k| + |g_{k+1}| > 2 m_*$, so \eqref{eq:pep-interp} gives $f_k - f_{k+1} > \eta m_* - L \eta^2 / 4 = m_*^2 / L$ for each of the $T$ steps.
+In the latter case, if $|g_k| > m_*$ for all $k \le T$, then $(g_k + g_{k+1}) u_k = |g_k| + |g_{k+1}| > 2 m_*$, so dropping the nonnegative term $(g_k - g_{k+1})^2/(4L)$ from \eqref{eq:pep-interp} gives $f_k - f_{k+1} > \eta m_* - L \eta^2 / 4 = m_*^2 / L$ for each of the $T$ steps.
 Summing with the strict terminal bound $f_T - f_* \ge g_T^2/(2L) > m_*^2/(2L)$ gives $f_0 - f_* > (2T + 1) m_*^2 / (2L)$, contradicting the hypothesis.
 
-For the matching lower bound, set $\eta = 2 m_* / L$, $x_k = -k \eta$, $u_k = 1$, $f_* = 0$, $g_k = m_*$ for $k \le T$ ($g_k = 0$ for $k > T$), and $f_k = (T - k) m_*^2 / L + m_*^2 / (2L)$ for $k \le T$ ($f_k = m_*^2 / (2L)$ for $k > T$).
-Every axiom \eqref{eq:pep-interp}--\eqref{eq:pep-lip-lb} holds for all $k \in \N$ (at the transition $k = T$, $(m_* + 0)\eta/2 - L \eta^2/4 = 0 = f_T - f_{T+1}$ and $|m_* - 0| = m_* \le 2 m_*$), proving an exact zero duality gap across every finite horizon $T \ge 0$.
+For the matching global $C^{1,1}_L$ lower bound, let $h = m_*/L = \eta/2$ and $p_0 = -(2T+1)h$.
+Every quadratic piece $Q(x) = f_0 + g_0 (x - c) + \frac{s}{2}(x - c)^2$ with $|s| \le L$ satisfies \eqref{eq:smooth1d-lip}--\eqref{eq:smooth1d-taylor} globally (\leanid{quadSmoothPair}), and gluing two $C^{1,1}_L$ pairs at any knot $c$ where both $f$ and $g$ match preserves \eqref{eq:smooth1d-lip}--\eqref{eq:smooth1d-taylor} globally across all $(x, y) \in K^2$ by triangle splitting at $c$ (\leanid{glueSmoothPair}).
+We glue $2T + 3$ exact quadratic/affine pieces from left to right:
+(i) a flat global minimum tail $F(x) = 0, G(x) = 0$ on $(-\infty, p_0]$ (attaining $F(p_0) = 0$);
+(ii) a quadratic landing ramp $F(x) = \frac{L}{2}(x - p_0)^2$ ($s = +L$) on $[p_0, x_T]$ rising to $F(x_T) = m_*^2/(2L)$, $G(x_T) = m_*$;
+(iii) $T$ alternating sawtooth tiles on $[x_{k+1}, x_k]$ ($k = T-1, \dots, 0$), each composed of a concave half-tile ($s = -L$) on $[x_{k+1}, x_{k+1}+h]$ and a convex half-tile ($s = +L$) on $[x_{k+1}+h, x_k]$, raising $F$ by exactly $m_*^2/L$ per tile while returning $G(x_k) = m_*$ with $F(x) \ge 0$ throughout; and
+(iv) an affine right ray $F(x) = F(0) + m_* x$ ($s = 0$) on $[0, \infty)$.
+At every iterate $x_k = -k \eta$: for $k \le T$, $x_k = p_0 + (2(T-k)+1)h$ hits a tile peak with $G(x_k) = m_*$ and $F(x_k) = (T-k)m_*^2/L + m_*^2/(2L)$, while for $k > T$, $x_k \le p_0 - h < p_0$ lies in the flat tail with $F(x_k) = G(x_k) = 0$.
+Note that any discrete relaxation omitting the $+\frac{1}{4L}(g_k - g_{k+1})^2$ term in \eqref{eq:pep-interp} would admit an unrealizable zero-drop step $f_T = f_{T+1} = m_*^2/(2L)$ (violating the $C^{1,1}_L$ lower bound $f_T - f_{T+1} \ge m_*^2/(4L)$); our full-$F_{-L,L}$ theorem and explicit global $C^{1,1}_L$ spline construction rule this out completely (and our negative tamper suite verifies rejection of that unrealizable step).
 \end{proof}
 
-As shown in Figure~\ref{fig:pep}, Theorem~\ref{thm:zero-gap-1d} sharpens the classical descent-lemma rate $\sqrt{2L\Delta_0/T}$ by an exact factor $\sqrt{(2T+1)/T} \to \sqrt{2}$ (and $\sqrt{3}\times$ at $T = 1$) while proving that no constant-stepsize 1D $F_{-L,L}$ analysis can improve $\sqrt{2 L \Delta_0 / (2T + 1)}$ by even a single ulp.
-Extending this exact zero-gap interpolation analysis from 1D / rank-1 trajectories (\leanid{ExactSignGD1D}) to general multi-dimensional spectral-norm smoothness remains an open problem.
+As shown in Figure~\ref{fig:pep}, Theorem~\ref{thm:zero-gap-1d} sharpens the classical descent-lemma rate $\sqrt{2L\Delta_0/T}$ by an exact factor $\sqrt{(2T+1)/T} \to \sqrt{2}$ (and $\sqrt{3}\times$ at $T = 1$) while proving that no constant-stepsize 1D $C^{1,1}_L$ analysis can improve $\sqrt{2 L \Delta_0 / (2T + 1)}$ by even a single ulp.
+Extending this exact zero-gap interpolation analysis from 1D / rank-1 trajectories (\leanid{SmoothFunction1D}) to general multi-dimensional spectral-norm smoothness remains an open problem.
 
 \begin{figure}[htbp]
 \centering
@@ -415,12 +435,12 @@ Extending this exact zero-gap interpolation analysis from 1D / rank-1 trajectori
 
 To eliminate single-implementation trust, every certificate artifact is independently verified by four distinct toolchains:
 \begin{enumerate}
-\item \textbf{Lean 4.37.0 kernel (\leanid{MuonCert}):} zero Mathlib, zero \leanid{sorry}, zero \leanid{native\_decide}; \leanid{MuonCert/Audit.lean} executes \leanid{\#print axioms} on all 157/157 public theorems (52 axiom-free; remaining 105 depend strictly on a subset of \leanid{\{propext, Classical.choice, Quot.sound\}}).
-\item \textbf{Python stdlib zero-float verifier (\leanid{verifiers/python/verify\_muon\_certs.py}):} AST-audited for zero float literals, zero \leanid{float()} calls, and zero floating-point imports; re-verifies all 8/8 \bfsixteen{} hex schedules against \leanid{BF16Certificates.lean}, both ray-blowups, the Keller Jordan witness, both Chebyshev lower bounds, and 51/51 zero-gap sawtooth witnesses in exact \leanid{fractions.Fraction}.
-\item \textbf{Strict C99 \leanid{-Werror} verifier (\leanid{verifiers/c99/verify\_muon\_certs.c}):} zero \leanid{float}/\leanid{double} types; uses exact GCD-reduced \leanid{\_\_int128} rationals to cross-check \bfsixteen{} bit-decoding, both ray-blowups, and 101/101 zero-gap PEP witnesses.
-\item \textbf{Pure-stdlib Julia verifier} (\leanid{verifiers/}\allowbreak\leanid{julia/}\allowbreak\leanid{verify\_muon\_certs.jl}): zero-float \leanid{Rational\{BigInt\}} cross-check of \bfsixteen{} hex decoding, Bernstein enclosures, ray-blowups, and Chebyshev lower bounds.
+\item \textbf{Lean 4.37.0 kernel (\leanid{MuonCert}):} zero Mathlib, zero \leanid{sorry}, zero \leanid{native\_decide}; \leanid{MuonCert/Audit.lean} executes \leanid{\#print axioms} on all 168/168 public theorems (52 axiom-free; remaining 116 depend strictly on a subset of \leanid{\{propext, Classical.choice, Quot.sound\}}).
+\item \textbf{Python stdlib zero-float verifier (\leanid{verifiers/python/verify\_muon\_certs.py}):} AST-audited for zero float literals, zero \leanid{float()} calls, and zero floating-point imports; re-verifies all 8/8 \bfsixteen{} hex schedules against \leanid{BF16Certificates.lean}, both ray-blowups, the Keller Jordan witness, both Chebyshev lower bounds, and 51/51 global $C^{1,1}_L$ sawtooth spline witnesses (including all-pairs Taylor and full $F_{-L,L}$ interpolation checks) in exact \leanid{fractions.Fraction}.
+\item \textbf{Strict ISO C99 \leanid{-pedantic -Werror} verifier (\leanid{verifiers/c99/verify\_muon\_certs.c}):} pure ISO C99 with zero compiler extensions (no \leanid{\_\_int128}) and zero \leanid{float}/\leanid{double} types; uses a self-contained 256-bit exact signed integer core (\leanid{U256}/\leanid{I256}) over standard \leanid{<stdint.h>} to cross-check \bfsixteen{} bit-decoding, both ray-blowups, 101/101 full $C^{1,1}_L$ zero-gap PEP trajectories, and 4/4 negative tampers.
+\item \textbf{Pure-stdlib Julia verifier} (\leanid{verifiers/}\allowbreak\leanid{julia/}\allowbreak\leanid{verify\_muon\_certs.jl}): zero-float \leanid{Rational\{BigInt\}} cross-check of \bfsixteen{} hex decoding, Bernstein enclosures, ray-blowups, Chebyshev lower bounds, 51/51 full $C^{1,1}_L$ zero-gap PEP trajectories, and negative tampers.
 \end{enumerate}
-In addition, an adversarial negative tamper suite (\leanid{verifiers/python/test\_negative\_tamper.py}) verifies that 9/9 intentional corruptions (tightened envelope, 1-ULP \bfsixteen{} hex bit flip, inflated noise budget $\rho$, forged blowup at $x_0 = 1$, overstated Chebyshev bound $0.92$, non-finite \leanid{NaN}/\leanid{Inf} bit patterns) are strictly rejected.
+In addition, an adversarial negative tamper suite (\leanid{verifiers/python/test\_negative\_tamper.py}) verifies that 10/10 intentional corruptions (tightened envelope, 1-ULP \bfsixteen{} hex bit flip, inflated noise budget $\rho$, forged blowup at $x_0 = 1$, overstated Chebyshev bound $0.92$, non-finite \leanid{NaN}/\leanid{Inf} bit patterns, and an unrealizable zero-drop $F_{-L,L}$ transition violating $f_T - f_{T+1} \ge m^2/(4L)$) are strictly rejected.
 
 \subsection{Empirical Bit-Exact \texttt{bfloat16} Matrix and MLP Benchmarks}
 
@@ -502,8 +522,8 @@ Ours R7 Ultra-3 (3-step) & $0\% / 0.9998$ & $0\% / 0.9998$ & $0\% / 0.9460$ & --
 \end{tabular}}
 \end{table}
 
-\subsubsection{85.5M-Parameter Causal GPT Pretraining on \texttt{enwik8}}
-We pretrain a 12-layer causal GPT Transformer ($85{,}543{,}680$ parameters, $d_{\mathrm{model}}=768$, 12 heads, RMSNorm, SwiGLU, Flash SDPA, batch size 64, context length 256) in native CUDA \bfsixteen{} autocast for 500 steps ($8.2\mathrm{M}$ tokens $= 0.09$ epoch of \texttt{enwik8}'s $90\mathrm{M}$-byte training split, strictly preventing overfitting; evaluated on $5\mathrm{M}$ held-out bytes in \leanid{data/}\allowbreak\leanid{gpu\_rtx\_pro\_6000\_enwik8.json}).
+\subsubsection{Exploratory 85.5M-Parameter Causal GPT Pretraining on \texttt{enwik8}}
+We pretrain a 12-layer causal GPT Transformer ($85{,}543{,}680$ parameters, $d_{\mathrm{model}}=768$, 12 heads, RMSNorm, SwiGLU, Flash SDPA, batch size 64, context length 256) in native CUDA \bfsixteen{} autocast for a single-seed exploratory horizon of 500 steps ($8.2\mathrm{M}$ tokens $= 0.09$ epoch of \texttt{enwik8}'s $90\mathrm{M}$-byte training split, strictly preventing overfitting; evaluated on $5\mathrm{M}$ held-out bytes in \leanid{data/}\allowbreak\leanid{gpu\_rtx\_pro\_6000\_enwik8.json}).
 As shown in Table~\ref{tab:enwik8}:
 \begin{itemize}
 \item Under standard Frobenius normalization ($\mathrm{lr}_{\mathrm{Muon}} = 0.02$), all Muon variants dramatically outperform AdamW ($1.5708$ nats / $2.266$\,bpb).
@@ -514,7 +534,7 @@ Keller Jordan attains $1.2695$ nats ($1.831$\,bpb) at step 500 under Frobenius s
 
 \begin{table}[htbp]
 \centering
-\caption{Zero-overfitting 85.5M-parameter GPT pretraining on \texttt{enwik8} (500 steps $= 8.2\mathrm{M}$ tokens $= 0.09$ epoch, NVIDIA RTX PRO 6000 Blackwell, CUDA \bfsixteen{}).}
+\caption{Zero-overfitting exploratory single-seed 85.5M-parameter GPT pretraining on \texttt{enwik8} (500 steps $= 8.2\mathrm{M}$ tokens $= 0.09$ epoch, NVIDIA RTX PRO 6000 Blackwell, CUDA \bfsixteen{}).}
 \label{tab:enwik8}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -533,19 +553,19 @@ Keller Jordan (Frob, 5-step) & $2.1247$ & $1.6243$ & $1.2695$ & $1.831$ & $169{,
 \end{tabular}}
 \end{table}
 
-\subsubsection{162.2M-Parameter Modern GPT-2 Pretraining on \texttt{FineWeb-10B} with QK-Norm}
-To evaluate spectral-norm Muon in a modern \texttt{modded-nanogpt} Transformer architecture, we pretrain a 12-layer, $162{,}201{,}600$-parameter GPT-2 model ($d_{\mathrm{model}}=768$, 6 heads of dimension 128, RoPE, QK-Norm, ReLU$^2$ MLP, zero-initialized residual projections, logit softcap 30, vocabulary 50{,}304, compiled with \leanid{torch.compile}) on the official \texttt{kjj0/fineweb10B-gpt2} shards ($100\mathrm{M}$ train / $100\mathrm{M}$ val tokens; 500 steps $\times 32{,}768$ tok/step $= 16.38\mathrm{M}$ tokens).
+\subsubsection{Exploratory 162.2M-Parameter Modern GPT-2 Pretraining on \texttt{FineWeb-10B} with QK-Norm}
+To evaluate spectral-norm Muon in a modern \texttt{modded-nanogpt} Transformer architecture, we pretrain a 12-layer, $162{,}201{,}600$-parameter GPT-2 model ($d_{\mathrm{model}}=768$, 6 heads of dimension 128, RoPE, QK-Norm, ReLU$^2$ MLP, zero-initialized residual projections, logit softcap 30, vocabulary 50{,}304, compiled with \leanid{torch.compile}) on the official \texttt{kjj0/fineweb10B-gpt2} shards ($100\mathrm{M}$ train / $100\mathrm{M}$ val tokens; immutable HuggingFace revision \leanid{889765ea1f90}, unchanged since September 2024; \leanid{experiments/eval\_fineweb\_qknorm\_gpt.py} pins this revision and verifies exact SHA-256 digests of both shards; single-seed exploratory runs of 500 steps $\times 32{,}768$ tok/step $= 16.38\mathrm{M}$ tokens per configuration).
 Because single-vector power iteration can suffer transient overshoot when a layer's top singular subspace rotates abruptly (observed empirically across \leanid{gpu\_rtx\_pro\_6000\_fineweb\_warm\_pi.json}), we pair spectral normalization with lightweight warm-started Block-4 subspace iteration (4 columns: previous singular vector plus 3 random probes, 4 iterations, $1.05\times$ safety divisor) in \leanid{data/}\allowbreak\leanid{gpu\_rtx\_pro\_6000\_fineweb\_final\_showdown.json}.
-Table~\ref{tab:fineweb} and Figure~\ref{fig:blackwell}(b) confirm all three theoretical predictions end-to-end:
+While the small numerical validation-loss differences between stable schedules across a single 500-step seed should be treated as exploratory pending multi-seed longer-horizon replication, Table~\ref{tab:fineweb} and Figure~\ref{fig:blackwell}(b) cleanly confirm our structural stability predictions end-to-end:
 \begin{itemize}
-\item \textbf{R5 achieves the lowest validation loss overall ($5.1273$ nats):} with zero blowups across all $24{,}000$ matrix updates ($500\text{ steps} \times 48\text{ layers}$), R5 leads at every checkpoint from step~200 through step~500, outperforming spectral Keller Jordan ($5.1410$ by $-0.0137$ nats), Frobenius Keller Jordan ($5.2011$ by $-0.0738$ nats), Frobenius Polar Express ($5.2622$ by $-0.1349$ nats --- surpassing Polar Express's 500-step $82.4$\,s loss already at step~400 in $77.5$\,s wall-clock time), and AdamW ($6.4221$ by $-1.2948$ nats).
+\item \textbf{R5 trains cleanly with zero blowups and the lowest observed loss ($5.1273$ nats):} across all $24{,}000$ matrix updates ($500\text{ steps} \times 48\text{ layers}$), R5 leads at every checkpoint from step~200 through step~500 in this run, outperforming spectral Keller Jordan ($5.1410$), Frobenius Keller Jordan ($5.2011$), Frobenius Polar Express ($5.2622$, surpassing Polar Express's 500-step $82.4$\,s loss already at step~400 in $77.5$\,s wall-clock time), and AdamW ($6.4221$).
 \item \textbf{Polar Express $1.01$-pad still blows up under Block-4 PI + $1.05\times$ padding:} even with an extra $1.05\times$ divisor stacked on top of its built-in $1.01$ scaling, \bfsixteen{} Polar Express hits \leanid{NS\_BLOWUP} at step~26 on layer~14 (effective overshoot $1.0488$, matching Theorem~\ref{thm:ray-blowup}); unpadded Block-4 3-PI fails even earlier at step~2 ($1.0260$).
-\item \textbf{3-step R7 ($-40\%$ Newton--Schulz GEMMs) beats both 5-step Frobenius baselines:} with zero blowups across all 500 steps, 3-step R7 reaches $5.1654$ nats ($95.7$\,s), outperforming both 5-step Frobenius Keller Jordan ($5.2011$) and 5-step Frobenius Polar Express ($5.2622$). (Narrower $+5\%$-certified schedules R3 and R6 remain stable past step~100 before encountering isolated $>1.13$ transient overshoots at steps 113 and 117, underscoring the practical value of R5/R7's wider $+10\%$ certified basins.)
+\item \textbf{3-step R7 ($-40\%$ Newton--Schulz GEMMs) completes stably ahead of both 5-step Frobenius baselines:} with zero blowups across all 500 steps, 3-step R7 reaches $5.1654$ nats ($95.7$\,s), outperforming both 5-step Frobenius Keller Jordan ($5.2011$) and 5-step Frobenius Polar Express ($5.2622$) in this run. (Narrower $+5\%$-certified schedules R3 and R6 remain stable past step~100 before encountering isolated $>1.13$ transient overshoots at steps 113 and 117, underscoring the practical value of R5/R7's wider $+10\%$ certified basins.)
 \end{itemize}
 
 \begin{table}[htbp]
 \centering
-\caption{162.2M-parameter modern GPT-2 (RoPE + QK-Norm + ReLU$^2$ + Softcap 30, \leanid{torch.compile}) on official \texttt{FineWeb-10B} ($500\text{ steps} = 16.38\mathrm{M}$ tokens, NVIDIA RTX PRO 6000 Blackwell, CUDA \bfsixteen{}).}
+\caption{Exploratory single-seed 162.2M-parameter modern GPT-2 (RoPE + QK-Norm + ReLU$^2$ + Softcap 30, \leanid{torch.compile}) on pinned \texttt{FineWeb-10B} (\leanid{889765ea1f90}, $500\text{ steps} = 16.38\mathrm{M}$ tokens, NVIDIA RTX PRO 6000 Blackwell, CUDA \bfsixteen{}).}
 \label{tab:fineweb}
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
@@ -574,7 +594,7 @@ Ours R5 $\varepsilon 10^{-2}$-10\% (5-st, Blk4 4-PI, $1.05\times$) & $6.2438$ & 
 
 \section{Conclusion}
 
-We have established a pure-kernel Lean 4.37.0 certification pipeline uniting hardware-exact IEEE-754 \bfsixteen{} Newton--Schulz schedules, exact ray-blowup counterexamples for \bfsixteen{}-rounded Polar Express, universal single-step cubic optimality and quintic Chebyshev lower bounds, and nonconvex spectral-smoothness PEP convergence bounds including an exact zero-gap 1D $F_{-L,L}$ rate.
+We have established a pure-kernel Lean 4.37.0 certification pipeline uniting hardware-exact IEEE-754 \bfsixteen{} Newton--Schulz schedules, exact ray-blowup counterexamples for \bfsixteen{}-rounded Polar Express, universal single-step cubic optimality and quintic Chebyshev lower bounds, and nonconvex spectral-smoothness PEP convergence bounds including an exact zero-gap 1D $C^{1,1}_L$ ($F_{-L,L}$) rate matched by an explicit globally $C^{1,1}_L$ piecewise-quadratic spline witness for every $T \ge 0$.
 Two concrete directions remain open for future formalization: (i) extending the exact zero-gap interpolation theorem from 1D / rank-1 trajectories to multi-dimensional spectral-norm smoothness, and (ii) formally coupling matrix-level floating-point GEMM rounding bounds (including off-diagonal perturbation propagation in $X X^\top$) directly into the scalar additive noise parameter $\rho$.
 
 \appendix

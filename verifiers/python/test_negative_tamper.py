@@ -17,7 +17,9 @@ from verify_muon_certs import (
     check_chebyshev_lb,
     check_perturbed_schedule,
     check_ray_blowup,
+    check_thg_interp_pair,
     decode_bf16_exact,
+    qdiv,
     verify_zero_gap_sawtooth,
 )
 
@@ -75,7 +77,15 @@ def run_negative_tests() -> None:
             rejected = True
         assert rejected, f"TAMPER FAILURE: non-finite BF16 {bad_hex} accepted!"
 
-    print("NEGATIVE TAMPER SUITE PASS: 9/9 adversarial corruptions strictly rejected (0 floats).")
+    # 8. Unrealizable zero-drop F_{-L,L} transition (dx = 2m/L, g_T = m, g_{T+1} = 0, f_T - f_{T+1} = 0 < m^2/(4L)) rejected!
+    L_t = Fraction(3, 2)
+    m_t = Fraction(7, 11)
+    eta_t = qdiv(2 * m_t, L_t)
+    fT_t = qdiv(m_t * m_t, 2 * L_t)
+    assert not check_thg_interp_pair(L_t, Fraction(0, 1), fT_t, m_t, -eta_t, fT_t, Fraction(0, 1)), \
+        "TAMPER FAILURE: unrealizable zero-drop F_{-L,L} transition accepted!"
+
+    print("NEGATIVE TAMPER SUITE PASS: 10/10 adversarial corruptions strictly rejected (0 floats).")
 
 
 if __name__ == "__main__":

@@ -162,8 +162,44 @@ pe_101 = [
 @assert check_cheb_lb(Q(1,100), Q(321,1000), Q(814,1000), Q(1,1), Q(91739,100000))
 @assert check_cheb_lb(Q(1,1000), Q(319,1000), Q(814,1000), Q(1,1), Q(99135,100000))
 
-# Negative tamper check
-@assert !check_cheb_lb(Q(1,100), Q(321,1000), Q(814,1000), Q(1,1), Q(92,100))
+# Verify full Taylor-Hendrickx-Glineur C^{1,1}_L zero-gap sawtooth trajectory (f_k = 0 for k > T)
+function check_thg_pair(L, xi, fi, gi, xj, fj, gj)::Bool
+    dx = xi - xj
+    dg = gi - gj
+    lhs = (gi + gj) * dx // 2 - L * dx * dx // 4 + (dg * dg) // (4 * L)
+    return lhs <= fi - fj
+end
 
-println("JULIA ZERO-FLOAT VERIFIER PASS: BF16 hex schedules, Bernstein enclosures, 2/2 ray-blowups, 2/2 Chebyshev LBs & negative tamper verified in exact Rational{BigInt}.")
+function verify_c11_sawtooth(T::Int, L, m)::Bool
+    eta = 2 * m // L
+    m2_L = (m * m) // L
+    m2_2L = (m * m) // (2 * L)
+    delta0 = Q(2 * T + 1, 2) * m2_L
+    Q(T, 1) * m2_L + m2_2L == delta0 || return false
+    for k in 0:(T + 2)
+        xk = -Q(k, 1) * eta
+        fk = k <= T ? Q(T - k, 1) * m2_L + m2_2L : Q(0, 1)
+        gk = k <= T ? m : Q(0, 1)
+        (gk * gk) // (2 * L) <= fk || return false
+        xk1 = -Q(k + 1, 1) * eta
+        fk1 = (k + 1) <= T ? Q(T - (k + 1), 1) * m2_L + m2_2L : Q(0, 1)
+        gk1 = (k + 1) <= T ? m : Q(0, 1)
+        check_thg_pair(L, xk, fk, gk, xk1, fk1, gk1) || return false
+        check_thg_pair(L, xk1, fk1, gk1, xk, fk, gk) || return false
+        abs(gk - gk1) <= L * abs(xk - xk1) || return false
+    end
+    return true
+end
+
+for T in 0:50
+    @assert verify_c11_sawtooth(T, Q(3, 2), Q(7, 11)) "C^{1,1}_L sawtooth T=$T failed"
+end
+
+# Negative tamper checks
+@assert !check_cheb_lb(Q(1,100), Q(321,1000), Q(814,1000), Q(1,1), Q(92,100))
+let L = Q(3, 2), m = Q(7, 11), eta = 2 * m // L, fT = (m * m) // (2 * L)
+    @assert !check_thg_pair(L, Q(0, 1), fT, m, -eta, fT, Q(0, 1))
+end
+
+println("JULIA ZERO-FLOAT VERIFIER PASS: BF16 hex schedules, Bernstein enclosures, 2/2 ray-blowups, 2/2 Chebyshev LBs, 51/51 C^{1,1}_L zero-gap PEP trajectories & 2/2 negative tampers verified in exact Rational{BigInt}.")
 flush(stdout)

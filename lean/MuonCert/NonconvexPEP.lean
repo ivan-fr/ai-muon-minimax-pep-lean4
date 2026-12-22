@@ -19,13 +19,22 @@ Main theorems proved universally over ANY `OrderedField K`:
    - `min_{0 ≤ k < T} ‖G_k‖_* ≤ Δ_0 / (T η c_-) + L η c_+^2 / (2 c_-)` (with explicit `finMin` index!).
    - At optimal stepsize `η* = R / (L c_+)` (`R^2 = 2 L Δ_0 / T`), `min_{k < T} ‖G_k‖_* ≤ (c_+ / c_-) R`.
    - Concrete non-vacuous inhabitant `inexactMuonTrajectory_inhabited`.
-3. **Exact Zero-Gap 1D `F_{-L, L}` PEP Theorem for SignGD / Rank-1 Muon (`oned_signgd_zero_gap_pep_upper`
-   & `oned_signgd_zero_gap_sawtooth_lower`):**
-   - **Upper Bound (`√2×` sharper than standard descent lemma!):** Under exact two-point `L`-smooth
-     interpolation, `L`-Lipschitz gradient, and terminal `WithLB`, for EVERY `T ≥ 0`:
-     `min_{0 ≤ k ≤ T} |g_k| ≤ m*` where `(m*)^2 = 2 L Δ_0 / (2 T + 1)` at `η* = 2 m* / L`!
-   - **Matching Lower Bound (Zero Gap for EVERY `T ≥ 0`!):** Explicit trajectory witness attaining
-     `|g_k| = m*` for ALL `0 ≤ k ≤ T` with exact equality `f_0 - f_* = ((2 T + 1) / (2 L)) (m*)^2`!
+3. **Exact Zero-Gap 1D `C^{1,1}_L` (`F_{-L, L}`) PEP Theorem for SignGD / Rank-1 Muon
+   (`smooth1d_thg_interp`, `smooth1d_with_lb`, `smooth1d_signgd_zero_gap_pep_upper`,
+   `smooth1d_signgd_zero_gap_real_function_lower`, `oned_signgd_zero_gap_pep_upper`,
+   `oned_signgd_zero_gap_sawtooth_lower`):**
+   - **Global `C^{1,1}_L` Foundation (`SmoothFunction1D K`):** Proves Taylor–Hendrickx–Glineur's FULL
+     two-point interpolation inequality (WITH `+(g(x) - g(y))^2 / (4 L)`) and `WithLB`
+     (`g(x)^2 / (2 L) ≤ f(x) - f_*`) purely algebraically from global `L`-Lipschitz gradient +
+     two-sided quadratic Taylor differentiability.
+   - **Upper Bound (`√2×` sharper than standard descent lemma!):** For EVERY global `C^{1,1}_L`
+     function (and EVERY `ExactSignGD1D` trajectory) and EVERY `T ≥ 0`:
+     `min_{0 ≤ k ≤ T} |g(x_k)| ≤ m*` where `(m*)^2 = 2 L Δ_0 / (2 T + 1)` at `η* = 2 m* / L`!
+   - **Matching Global `C^{1,1}_L` Real-Function Lower Bound (True Zero Gap for EVERY `T ≥ 0`!):**
+     Explicitly constructs a genuine globally `C^{1,1}_L` piecewise-quadratic sawtooth spline
+     `fn : SmoothFunction1D K` (attaining `fn.f x_* = 0` globally) whose exact SignGD trajectory
+     satisfies `|fn.g(x_k)| = m*` for ALL `0 ≤ k ≤ T`, `fn.f(x_0) - fn.f_star = (2T+1)(m*)^2/(2L)`,
+     and `fn.f(x_k) = 0 ∧ fn.g(x_k) = 0` for all `k > T`!
 4. **Universal Inexact Momentum-Muon (`M_k = β M_{k-1} + (1 - β) G_k`) Lyapunov Descent
    (`momentum_muon_lyapunov_descent`)** + concrete non-vacuous inhabitant.
 5. **End-to-End Composed BF16 PEP Efficiency Theorems** plugging `BF16Certificates` directly into
@@ -153,6 +162,87 @@ theorem kabs_sq (x : K) : kabs x * kabs x = x * x := by
   split
   · rfl
   · exact neg_mul_neg x x
+
+theorem kabs_neg (x : K) : kabs (-x) = kabs x := by
+  unfold kabs; dsimp only
+  split
+  · rename_i h1
+    split
+    · rename_i h2
+      have h0 : x = 0 := OrderedField.le_antisymm (by
+        have := neg_le_neg h1; rwa [neg_neg, neg_zero] at this) h2
+      rw [h0, neg_zero]
+    · rfl
+  · rename_i h1
+    split
+    · rw [neg_neg]
+    · rename_i h2
+      have hlt1 : -x < 0 := lt_of_not_le h1
+      have hpos : 0 < x := by
+        have := neg_pos_of_neg hlt1; rwa [neg_neg] at this
+      exact absurd (le_of_lt hpos) h2
+
+theorem le_kabs_self (x : K) : x ≤ kabs x := by
+  unfold kabs; dsimp only
+  split
+  · exact OrderedField.le_refl x
+  · rename_i h
+    have hlt : x < 0 := lt_of_not_le h
+    exact le_of_lt (lt_trans hlt (neg_pos_of_neg hlt))
+
+theorem neg_le_kabs_self (x : K) : -x ≤ kabs x := by
+  rw [← kabs_neg x]; exact le_kabs_self (-x)
+
+theorem kabs_le_iff {x b : K} : kabs x ≤ b ↔ -b ≤ x ∧ x ≤ b := by
+  constructor
+  · intro h
+    refine ⟨?_, OrderedField.le_trans (le_kabs_self x) h⟩
+    have := neg_le_neg (OrderedField.le_trans (neg_le_kabs_self x) h)
+    rwa [neg_neg] at this
+  · intro ⟨h1, h2⟩
+    unfold kabs; dsimp only
+    split
+    · exact h2
+    · have := neg_le_neg h1; rwa [neg_neg] at this
+
+theorem kabs_add_le (x y : K) : kabs (x + y) ≤ kabs x + kabs y := by
+  apply kabs_le_iff.mpr
+  refine ⟨?_, add_le_add (le_kabs_self x) (le_kabs_self y)⟩
+  rw [neg_add]
+  have hx : -kabs x ≤ x := (kabs_le_iff.mp (OrderedField.le_refl (kabs x))).1
+  have hy : -kabs y ≤ y := (kabs_le_iff.mp (OrderedField.le_refl (kabs y))).1
+  exact add_le_add hx hy
+
+theorem kabs_mul (x y : K) : kabs (x * y) = kabs x * kabs y := by
+  have hsq : kabs (x * y) * kabs (x * y) = (kabs x * kabs y) * (kabs x * kabs y) := by
+    rw [kabs_sq]
+    have hre : (kabs x * kabs y) * (kabs x * kabs y) = (kabs x * kabs x) * (kabs y * kabs y) := by ac_rfl
+    rw [hre, kabs_sq, kabs_sq]; ac_rfl
+  have hnn1 : 0 ≤ kabs (x * y) := kabs_nonneg _
+  have hnn2 : 0 ≤ kabs x * kabs y := OrderedField.mul_nonneg (kabs_nonneg x) (kabs_nonneg y)
+  have hdiff : (kabs (x * y) - kabs x * kabs y) * (kabs (x * y) + kabs x * kabs y) = 0 := by
+    let A := kabs (x * y)
+    let B := kabs x * kabs y
+    show (A - B) * (A + B) = 0
+    rw [right_distrib_sub, OrderedField.left_distrib, OrderedField.left_distrib,
+        OrderedField.sub_eq_add_neg, neg_add, OrderedField.mul_comm B A]
+    have hre : A * A + A * B + (-(A * B) + -(B * B)) = (A * A + -(B * B)) + (A * B + -(A * B)) := by ac_rfl
+    rw [hre, OrderedField.add_neg_cancel, add_zero, hsq, OrderedField.add_neg_cancel]
+  cases mul_eq_zero_iff.mp hdiff with
+  | inl hz =>
+    have := congrArg (fun t => t + kabs x * kabs y) hz
+    rwa [sub_add_cancel, OrderedField.zero_add] at this
+  | inr hsum0 =>
+    have h0a : kabs (x * y) = 0 := OrderedField.le_antisymm (by
+      have := OrderedField.add_le_add_left hnn2 (kabs (x * y))
+      rw [add_zero, hsum0] at this; exact this) hnn1
+    have h0b : kabs x * kabs y = 0 := by rw [h0a, OrderedField.zero_add] at hsum0; exact hsum0
+    rw [h0a, h0b]
+
+theorem kabs_sub_comm (x y : K) : kabs (x - y) = kabs (y - x) := by
+  have hneg : -(y - x) = x - y := by
+    simp only [OrderedField.sub_eq_add_neg, neg_add, neg_neg, OrderedField.add_comm]
+  rw [← hneg, kabs_neg]
 
 end Utilities
 
@@ -467,20 +557,257 @@ theorem inexact_muon_optimal_stepsize_rate (tr : InexactMuonTrajectory K) {T : N
 
 end NonconvexMuonPEP
 
-/-! ## Section 3: Exact Zero-Gap 1D `F_{-L, L}` PEP Theorem for SignGD / Rank-1 Muon (`√2×` Tighter!) -/
+/-! ## Section 3: Exact Zero-Gap 1D `C^{1,1}_L` (`F_{-L, L}`) PEP Theorem for SignGD / Rank-1 Muon (`√2×` Tighter!) -/
 
 section OneDZeroGapPEP
 
 variable {K : Type u} [OrderedField K]
 
+/-- A genuine globally `L`-smooth (`C^{1,1}_L`) 1D function `f : K → K` with exact derivative
+    `g : K → K`, bounded below globally by `f_star`:
+    1. `lower_bound`: `∀ x : K, f_star ≤ f x`,
+    2. `grad_lip`: `∀ x y : K, |g(x) - g(y)| ≤ L |x - y|` (global `L`-Lipschitz derivative),
+    3. `taylor_smooth`: `∀ x y : K, |f(y) - f(x) - g(x)(y - x)| ≤ (L / 2)(y - x)^2`
+       (over `ℝ`, this implies `f` is everywhere differentiable with `f'(x) = g(x)` and globally
+       `L`-Lipschitz derivative `f'`). -/
+structure SmoothFunction1D (K : Type u) [OrderedField K] where
+  L : K
+  L_pos : 0 < L
+  f : K → K
+  g : K → K
+  f_star : K
+  lower_bound : ∀ x : K, f_star ≤ f x
+  grad_lip : ∀ x y : K, kabs (g x - g y) ≤ L * kabs (x - y)
+  taylor_smooth : ∀ x y : K,
+    kabs (f y - f x - g x * (y - x)) ≤ (L / ofNat K 2) * ((y - x) * (y - x))
+
+/-- **Pure-Kernel Derivation of Taylor–Hendrickx–Glineur's Exact `F_{-L, L}` Interpolation Inequality:**
+    Every global `C^{1,1}_L` function `fn : SmoothFunction1D K` automatically satisfies for ALL `x, y : K`:
+      `(g(x) + g(y))(x - y)/2 - (L/4)(x - y)^2 + (g(x) - g(y))^2 / (4 L) ≤ f(x) - f(y)`.
+    Proved purely algebraically by applying `fn.taylor_smooth` at the optimal midpoint
+    `z = (x + y)/2 + (g(y) - g(x))/(2 L)`. -/
+theorem smooth1d_thg_interp (fn : SmoothFunction1D K) (x y : K) :
+    (fn.g x + fn.g y) * (x - y) / ofNat K 2 -
+      fn.L * ((x - y) * (x - y)) / ofNat K 4 +
+      (fn.g x - fn.g y) * (fn.g x - fn.g y) / (ofNat K 4 * fn.L) ≤ fn.f x - fn.f y := by
+  have h2pos : (0 : K) < ofNat K 2 := ofNat_pos (by omega)
+  have h4pos : (0 : K) < ofNat K 4 := ofNat_pos (by omega)
+  have h2L_pos : 0 < ofNat K 2 * fn.L := OrderedField.mul_pos h2pos fn.L_pos
+  have h4L_pos : 0 < ofNat K 4 * fn.L := OrderedField.mul_pos h4pos fn.L_pos
+  have h2ne : ofNat K 2 ≠ 0 := ne_of_gt h2pos
+  have h4ne : ofNat K 4 ≠ 0 := ne_of_gt h4pos
+  have hLne : fn.L ≠ 0 := ne_of_gt fn.L_pos
+  have h2Lne : ofNat K 2 * fn.L ≠ 0 := ne_of_gt h2L_pos
+  have h4Lne : ofNat K 4 * fn.L ≠ 0 := ne_of_gt h4L_pos
+  let d := x - y
+  let dg := fn.g y - fn.g x
+  let δ := dg / (ofNat K 2 * fn.L)
+  let z := (x + y) / ofNat K 2 + δ
+  have hzx : z - x = δ - d / ofNat K 2 := by
+    apply mul_right_cancel h2ne
+    rw [right_distrib_sub, right_distrib_sub, OrderedField.sub_eq_add_neg, OrderedField.sub_eq_add_neg]
+    dsimp only [z, d]
+    rw [right_distrib, div_mul_cancel _ h2ne, div_mul_cancel _ h2ne]
+    have h2def : ofNat K 2 = 1 + 1 := by simp only [ofNat, OrderedField.zero_add]
+    rw [h2def]
+    simp only [OrderedField.sub_eq_add_neg, OrderedField.left_distrib, neg_add, neg_neg, mul_one]
+    have hre : x + y + (δ + δ) + (-x + -x) = δ + δ + (-x + y) + (x + -x) := by ac_rfl
+    rw [hre, OrderedField.add_neg_cancel, add_zero]
+  have hzy : z - y = δ + d / ofNat K 2 := by
+    apply mul_right_cancel h2ne
+    rw [right_distrib_sub, right_distrib]
+    dsimp only [z, d]
+    rw [right_distrib, div_mul_cancel _ h2ne, div_mul_cancel _ h2ne]
+    have h2def : ofNat K 2 = 1 + 1 := by simp only [ofNat, OrderedField.zero_add]
+    rw [h2def]
+    simp only [OrderedField.sub_eq_add_neg, OrderedField.left_distrib, neg_add, mul_one]
+    have hre : x + y + (δ + δ) + (-y + -y) = δ + δ + (x + -y) + (y + -y) := by ac_rfl
+    rw [hre, OrderedField.add_neg_cancel, add_zero]
+  have hup := (kabs_le_iff.mp (fn.taylor_smooth x z)).2
+  have hlo := (kabs_le_iff.mp (fn.taylor_smooth y z)).1
+  -- hup : f z - f x - g x * (z - x) ≤ (L/2) * (z - x)^2
+  -- hlo : -((L/2) * (z - y)^2) ≤ f z - f y - g y * (z - y)
+  have hcomb := add_le_add hup (neg_le_neg hlo)
+  -- hcomb : (f z - f x - g x * (z - x)) + -(f z - f y - g y * (z - y))
+  --         ≤ (L/2) * (z - x)^2 + (L/2) * (z - y)^2
+  rw [neg_neg] at hcomb
+  have hcomb_simp :
+      fn.g y * (z - y) - fn.g x * (z - x) -
+        ((fn.L / ofNat K 2) * ((z - x) * (z - x)) + (fn.L / ofNat K 2) * ((z - y) * (z - y))) ≤
+      fn.f x - fn.f y := by
+    apply sub_nonneg.mp
+    have hdiff := sub_nonneg.mpr hcomb
+    have heq :
+        (fn.f x - fn.f y) -
+          (fn.g y * (z - y) - fn.g x * (z - x) -
+            ((fn.L / ofNat K 2) * ((z - x) * (z - x)) + (fn.L / ofNat K 2) * ((z - y) * (z - y)))) =
+        ((fn.L / ofNat K 2) * ((z - x) * (z - x)) + (fn.L / ofNat K 2) * ((z - y) * (z - y))) -
+          ((fn.f z - fn.f x - fn.g x * (z - x)) + -(fn.f z - fn.f y - fn.g y * (z - y))) := by
+      let A := fn.g y * (z - y)
+      let B := fn.g x * (z - x)
+      let C := (fn.L / ofNat K 2) * ((z - x) * (z - x)) + (fn.L / ofNat K 2) * ((z - y) * (z - y))
+      show (fn.f x - fn.f y) - (A - B - C) = C - ((fn.f z - fn.f x - B) + -(fn.f z - fn.f y - A))
+      simp only [OrderedField.sub_eq_add_neg, neg_add, neg_neg]
+      have hre :
+          C + (-fn.f z + fn.f x + B + (fn.f z + -fn.f y + -A)) =
+          fn.f x + -fn.f y + (-A + B + C) + (-fn.f z + fn.f z) := by ac_rfl
+      rw [hre, neg_add_cancel, add_zero]
+    rw [heq]; exact hdiff
+  -- Now prove the exact algebraic identity equating LHS of hcomb_simp with the THG RHS!
+  have hid :
+      fn.g y * (z - y) - fn.g x * (z - x) -
+        ((fn.L / ofNat K 2) * ((z - x) * (z - x)) + (fn.L / ofNat K 2) * ((z - y) * (z - y))) =
+      (fn.g x + fn.g y) * d / ofNat K 2 - fn.L * (d * d) / ofNat K 4 +
+        (fn.g x - fn.g y) * (fn.g x - fn.g y) / (ofNat K 4 * fn.L) := by
+    rw [hzx, hzy]
+    have h4def : ofNat K 4 = ofNat K 2 * ofNat K 2 := by rw [← ofNat_mul]
+    have h2def : ofNat K 2 = 1 + 1 := by simp only [ofNat, OrderedField.zero_add]
+    have hsq_sum : (δ - d / ofNat K 2) * (δ - d / ofNat K 2) +
+                   (δ + d / ofNat K 2) * (δ + d / ofNat K 2) =
+                   ofNat K 2 * (δ * δ) + (d * d) / ofNat K 2 := by
+      let hd := d / ofNat K 2
+      have h1 : (δ - hd) * (δ - hd) + (δ + hd) * (δ + hd) = (δ * δ + δ * δ) + (hd * hd + hd * hd) := by
+        simp only [OrderedField.sub_eq_add_neg, OrderedField.left_distrib, right_distrib,
+                   mul_neg, neg_mul, neg_add, neg_neg]
+        have hre :
+            δ * δ + -(hd * δ) + (-(δ * hd) + hd * hd) + (δ * δ + hd * δ + (δ * hd + hd * hd)) =
+            (δ * δ + δ * δ) + (hd * hd + hd * hd) + ((hd * δ + -(hd * δ)) + (δ * hd + -(δ * hd))) := by ac_rfl
+        rw [hre, OrderedField.add_neg_cancel, OrderedField.add_neg_cancel, add_zero, add_zero]
+      show (δ - hd) * (δ - hd) + (δ + hd) * (δ + hd) = ofNat K 2 * (δ * δ) + (d * d) / ofNat K 2
+      rw [h1]
+      apply mul_right_cancel h2ne
+      rw [right_distrib (δ * δ + δ * δ), right_distrib (ofNat K 2 * (δ * δ)), div_mul_cancel _ h2ne]
+      have h2d : (hd * hd + hd * hd) * ofNat K 2 = d * d := by
+        have hre : (hd * hd + hd * hd) * ofNat K 2 = (hd * ofNat K 2) * (hd * ofNat K 2) := by
+          rw [h2def]
+          simp only [OrderedField.left_distrib, right_distrib, mul_one]
+        rw [hre]; dsimp only [hd]; rw [div_mul_cancel _ h2ne]
+      rw [h2d, h2def]
+      simp only [OrderedField.left_distrib, right_distrib, OrderedField.one_mul, mul_one]
+    have hLterm1 : fn.L / ofNat K 2 * (ofNat K 2 * (δ * δ)) = fn.L * (δ * δ) := by
+      have hre : fn.L / ofNat K 2 * (ofNat K 2 * (δ * δ)) = (fn.L / ofNat K 2 * ofNat K 2) * (δ * δ) := by ac_rfl
+      rw [hre, div_mul_cancel _ h2ne]
+    have hLterm2 : fn.L / ofNat K 2 * (d * d / ofNat K 2) = fn.L * (d * d) / ofNat K 4 := by
+      apply mul_right_cancel h4ne
+      rw [div_mul_cancel _ h4ne, h4def]
+      have hre : fn.L / ofNat K 2 * (d * d / ofNat K 2) * (ofNat K 2 * ofNat K 2) =
+                 (fn.L / ofNat K 2 * ofNat K 2) * (d * d / ofNat K 2 * ofNat K 2) := by ac_rfl
+      rw [hre, div_mul_cancel _ h2ne, div_mul_cancel _ h2ne]
+    have hlin : fn.g y * (δ + d / ofNat K 2) - fn.g x * (δ - d / ofNat K 2) =
+                dg * δ + (fn.g x + fn.g y) * d / ofNat K 2 := by
+      apply mul_right_cancel h2ne
+      rw [right_distrib, div_mul_cancel _ h2ne, right_distrib_sub, OrderedField.left_distrib,
+          left_distrib_sub, right_distrib, right_distrib_sub]
+      have hd1 : fn.g y * (d / ofNat K 2) * ofNat K 2 = fn.g y * d := by
+        rw [OrderedField.mul_assoc, div_mul_cancel _ h2ne]
+      have hd2 : fn.g x * (d / ofNat K 2) * ofNat K 2 = fn.g x * d := by
+        rw [OrderedField.mul_assoc, div_mul_cancel _ h2ne]
+      rw [hd1, hd2]
+      dsimp only [dg]
+      rw [right_distrib_sub, right_distrib_sub, right_distrib]
+      simp only [OrderedField.sub_eq_add_neg, neg_add, neg_neg]; ac_rfl
+    have hdg_quad : dg * δ - fn.L * (δ * δ) = (fn.g x - fn.g y) * (fn.g x - fn.g y) / (ofNat K 4 * fn.L) := by
+      have hsq_sym : (fn.g x - fn.g y) * (fn.g x - fn.g y) = dg * dg := by
+        have hneg : fn.g x - fn.g y = -dg := by
+          dsimp only [dg]; simp only [OrderedField.sub_eq_add_neg, neg_add, neg_neg, OrderedField.add_comm]
+        rw [hneg, neg_mul_neg]
+      rw [hsq_sym]
+      apply mul_right_cancel h4Lne
+      rw [div_mul_cancel _ h4Lne, right_distrib_sub]
+      have h4L_eq : ofNat K 4 * fn.L = ofNat K 2 * (ofNat K 2 * fn.L) := by rw [h4def]; ac_rfl
+      have ht1 : dg * δ * (ofNat K 4 * fn.L) = ofNat K 2 * (dg * dg) := by
+        dsimp only [δ]
+        rw [h4L_eq]
+        have hre : dg * (dg / (ofNat K 2 * fn.L)) * (ofNat K 2 * (ofNat K 2 * fn.L)) =
+                   ofNat K 2 * (dg * (dg / (ofNat K 2 * fn.L) * (ofNat K 2 * fn.L))) := by ac_rfl
+        rw [hre, div_mul_cancel _ h2Lne]
+      have ht2 : fn.L * (δ * δ) * (ofNat K 4 * fn.L) = dg * dg := by
+        dsimp only [δ]
+        have hre : fn.L * (dg / (ofNat K 2 * fn.L) * (dg / (ofNat K 2 * fn.L))) * (ofNat K 4 * fn.L) =
+                   (dg / (ofNat K 2 * fn.L) * (ofNat K 2 * fn.L)) *
+                   (dg / (ofNat K 2 * fn.L) * (ofNat K 2 * fn.L)) := by
+          rw [h4def]; ac_rfl
+        rw [hre, div_mul_cancel _ h2Lne]
+      rw [ht1, ht2, h2def, right_distrib, OrderedField.one_mul, add_sub_cancel]
+    have hLcomb :
+        (fn.L / ofNat K 2) * ((δ - d / ofNat K 2) * (δ - d / ofNat K 2)) +
+        (fn.L / ofNat K 2) * ((δ + d / ofNat K 2) * (δ + d / ofNat K 2)) =
+        fn.L * (δ * δ) + fn.L * (d * d) / ofNat K 4 := by
+      rw [← OrderedField.left_distrib, hsq_sum, OrderedField.left_distrib, hLterm1, hLterm2]
+    rw [hlin, hLcomb]
+    have hre : dg * δ + (fn.g x + fn.g y) * d / ofNat K 2 - (fn.L * (δ * δ) + fn.L * (d * d) / ofNat K 4) =
+               (fn.g x + fn.g y) * d / ofNat K 2 - fn.L * (d * d) / ofNat K 4 + (dg * δ - fn.L * (δ * δ)) := by
+      simp only [OrderedField.sub_eq_add_neg, neg_add]; ac_rfl
+    rw [hre, hdg_quad]
+  rwa [hid] at hcomb_simp
+
+/-- **Pure-Kernel Derivation of `WithLB` (`g(x)^2 / (2 L) ≤ f(x) - f_*`):**
+    Every global `C^{1,1}_L` function `fn : SmoothFunction1D K` automatically satisfies
+    `fn.g x ^ 2 / (2 * fn.L) ≤ fn.f x - fn.f_star` at every `x : K`. -/
+theorem smooth1d_with_lb (fn : SmoothFunction1D K) (x : K) :
+    (fn.g x * fn.g x) / (ofNat K 2 * fn.L) ≤ fn.f x - fn.f_star := by
+  have h2pos : (0 : K) < ofNat K 2 := ofNat_pos (by omega)
+  have h2L_pos : 0 < ofNat K 2 * fn.L := OrderedField.mul_pos h2pos fn.L_pos
+  have hLne : fn.L ≠ 0 := ne_of_gt fn.L_pos
+  have h2ne : ofNat K 2 ≠ 0 := ne_of_gt h2pos
+  have h2Lne : ofNat K 2 * fn.L ≠ 0 := ne_of_gt h2L_pos
+  let y := x - fn.g x / fn.L
+  have hyx : y - x = -(fn.g x / fn.L) := by
+    dsimp only [y]
+    simp only [OrderedField.sub_eq_add_neg]
+    have hre : x + -(fn.g x / fn.L) + -x = -(fn.g x / fn.L) + (x + -x) := by ac_rfl
+    rw [hre, OrderedField.add_neg_cancel, add_zero]
+  have hup := (kabs_le_iff.mp (fn.taylor_smooth x y)).2
+  rw [hyx, neg_mul_neg] at hup
+  have hlb := fn.lower_bound y
+  -- f_star ≤ f y ≤ f x + g x * (-(g x / L)) + (L/2) * (g x / L)^2 = f x - g x^2 / (2 L)
+  have hfy : fn.f y ≤ fn.f x - (fn.g x * fn.g x) / (ofNat K 2 * fn.L) := by
+    have h1 := add_le_add_right hup (fn.f x + fn.g x * -(fn.g x / fn.L))
+    have hL1 : fn.f y - fn.f x - fn.g x * -(fn.g x / fn.L) + (fn.f x + fn.g x * -(fn.g x / fn.L)) = fn.f y := by
+      simp only [OrderedField.sub_eq_add_neg]
+      have hre : fn.f y + -fn.f x + -(fn.g x * -(fn.g x / fn.L)) + (fn.f x + fn.g x * -(fn.g x / fn.L)) =
+                 fn.f y + ((-fn.f x + fn.f x) + (-(fn.g x * -(fn.g x / fn.L)) + fn.g x * -(fn.g x / fn.L))) := by ac_rfl
+      rw [hre, neg_add_cancel, neg_add_cancel, add_zero, add_zero]
+    rw [hL1] at h1
+    have hR1 : fn.L / ofNat K 2 * (fn.g x / fn.L * (fn.g x / fn.L)) + (fn.f x + fn.g x * -(fn.g x / fn.L)) =
+               fn.f x - (fn.g x * fn.g x) / (ofNat K 2 * fn.L) := by
+      have hq : fn.g x * (fn.g x / fn.L) - fn.L / ofNat K 2 * (fn.g x / fn.L * (fn.g x / fn.L)) =
+                (fn.g x * fn.g x) / (ofNat K 2 * fn.L) := by
+        apply mul_right_cancel h2Lne
+        rw [div_mul_cancel _ h2Lne, right_distrib_sub]
+        have ht1 : fn.g x * (fn.g x / fn.L) * (ofNat K 2 * fn.L) = ofNat K 2 * (fn.g x * fn.g x) := by
+          have hre : fn.g x * (fn.g x / fn.L) * (ofNat K 2 * fn.L) =
+                     ofNat K 2 * (fn.g x * (fn.g x / fn.L * fn.L)) := by ac_rfl
+          rw [hre, div_mul_cancel _ hLne]
+        have ht2 : fn.L / ofNat K 2 * (fn.g x / fn.L * (fn.g x / fn.L)) * (ofNat K 2 * fn.L) =
+                   fn.g x * fn.g x := by
+          have hre : fn.L / ofNat K 2 * (fn.g x / fn.L * (fn.g x / fn.L)) * (ofNat K 2 * fn.L) =
+                     (fn.L / ofNat K 2 * ofNat K 2) * (fn.g x / fn.L * (fn.g x / fn.L * fn.L)) := by ac_rfl
+          rw [hre, div_mul_cancel _ h2ne, div_mul_cancel _ hLne]
+          have hre2 : fn.L * (fn.g x / fn.L * fn.g x) = (fn.g x / fn.L * fn.L) * fn.g x := by ac_rfl
+          rw [hre2, div_mul_cancel _ hLne]
+        rw [ht1, ht2]
+        have h2def : ofNat K 2 = 1 + 1 := by simp only [ofNat, OrderedField.zero_add]
+        rw [h2def, right_distrib, OrderedField.one_mul, add_sub_cancel]
+      rw [← hq, mul_neg]
+      simp only [OrderedField.sub_eq_add_neg, neg_add, neg_neg]; ac_rfl
+    rwa [hR1] at h1
+  have hle := OrderedField.le_trans hlb hfy
+  apply sub_nonneg.mp
+  have hdiff := sub_nonneg.mpr hle
+  have heq : fn.f x - fn.f_star - fn.g x * fn.g x / (ofNat K 2 * fn.L) =
+             fn.f x - fn.g x * fn.g x / (ofNat K 2 * fn.L) - fn.f_star := by
+    simp only [OrderedField.sub_eq_add_neg]; ac_rfl
+  rwa [heq]
+
 /-- Exact 1D `L`-smooth nonconvex trajectory under exact signed steps `x_{k+1} = x_k - η * sign(g_k)`
-    satisfying:
-    1. Exact two-point `F_{-L, L}` interpolation:
-       `f(x_k) - f(x_{k+1}) ≥ (1/2) (g_k + g_{k+1}) (x_k - x_{k+1}) - (L/4) (x_k - x_{k+1})^2`,
+    satisfying the FULL Taylor–Hendrickx–Glineur `F_{-L, L}` conditions:
+    1. Exact two-point `F_{-L, L}` interpolation (including the `+(g_k - g_{k+1})^2 / (4 L)` term):
+       `f_k - f_{k+1} ≥ (1/2) (g_k + g_{k+1}) (x_k - x_{k+1}) - (L/4) (x_k - x_{k+1})^2 + (g_k - g_{k+1})^2 / (4 L)`,
     2. Exact `L`-Lipschitz gradient on adjacent iterates:
-       `kabs (g_k - g_{k+1}) ≤ L * kabs (x_k - x_{k+1})`,
+       `|g_k - g_{k+1}| ≤ L * |x_k - x_{k+1}|`,
     3. Exact terminal descent lower bound (`WithLB`):
-       `g_T^2 / (2 L) ≤ f_T - f_*`. -/
+       `g_k^2 / (2 L) ≤ f_k - f_*`. -/
 structure ExactSignGD1D (K : Type u) [OrderedField K] where
   L : K
   L_pos : 0 < L
@@ -495,9 +822,33 @@ structure ExactSignGD1D (K : Type u) [OrderedField K] where
   sign_unit : ∀ k : Nat, u k * u k = 1 ∧ g k * u k = kabs (g k)
   interp : ∀ k : Nat,
     (g k + g (k + 1)) * (x k - x (k + 1)) / ofNat K 2 -
-      L * ((x k - x (k + 1)) * (x k - x (k + 1))) / ofNat K 4 ≤ f k - f (k + 1)
+      L * ((x k - x (k + 1)) * (x k - x (k + 1))) / ofNat K 4 +
+      (g k - g (k + 1)) * (g k - g (k + 1)) / (ofNat K 4 * L) ≤ f k - f (k + 1)
   lip : ∀ k : Nat, kabs (g k - g (k + 1)) ≤ L * kabs (x k - x (k + 1))
   with_lb : ∀ k : Nat, (g k * g k) / (ofNat K 2 * L) ≤ f k - f_star
+
+/-- **Real-Function Embedding (`SmoothFunction1D → ExactSignGD1D`):**
+    Any SignGD trajectory on a genuine global `C^{1,1}_L` function `fn : SmoothFunction1D K`
+    automatically satisfies EVERY axiom of `ExactSignGD1D K` (proved via `smooth1d_thg_interp`,
+    `fn.grad_lip`, and `smooth1d_with_lb`). -/
+def SmoothFunction1D.toExactSignGD1D (fn : SmoothFunction1D K) (eta : K) (heta : 0 < eta)
+    (x u : Nat → K)
+    (hstep : ∀ k : Nat, x (k + 1) = x k - eta * u k)
+    (hsign : ∀ k : Nat, u k * u k = 1 ∧ fn.g (x k) * u k = kabs (fn.g (x k))) : ExactSignGD1D K where
+  L := fn.L
+  L_pos := fn.L_pos
+  eta := eta
+  eta_pos := heta
+  x := x
+  f := fun k => fn.f (x k)
+  g := fun k => fn.g (x k)
+  u := u
+  f_star := fn.f_star
+  step_eq := hstep
+  sign_unit := hsign
+  interp := fun k => smooth1d_thg_interp fn (x k) (x (k + 1))
+  lip := fun k => fn.grad_lip (x k) (x (k + 1))
+  with_lb := fun k => smooth1d_with_lb fn (x k)
 
 private theorem sign_same_product {a b u : K}
     (hu : u * u = 1) (hau : a * u = kabs a) (hsame : 0 ≤ a * b) :
@@ -512,7 +863,6 @@ private theorem sign_same_product {a b u : K}
       apply lt_of_not_le; intro hle
       have h0 : kabs a = 0 := OrderedField.le_antisymm hle (kabs_nonneg a)
       rw [h0, mul_zero] at hpos; exact lt_irrefl 0 hpos
-    -- (a * u) * (b * u) = (a * b) * (u * u) = a * b ≥ 0, and a * u > 0 => b * u ≥ 0!
     have hbu_nn : 0 ≤ b * u := by
       have hprod : (a * u) * (b * u) = a * b := by
         have : (a * u) * (b * u) = (a * b) * (u * u) := by ac_rfl
@@ -558,13 +908,11 @@ theorem oned_signgd_zero_gap_pep_upper (tr : ExactSignGD1D K) (T : Nat)
   have h2pos : (0 : K) < ofNat K 2 := ofNat_pos (by omega)
   have h4pos : (0 : K) < ofNat K 4 := ofNat_pos (by omega)
   have h2L_pos : 0 < ofNat K 2 * tr.L := OrderedField.mul_pos h2pos tr.L_pos
+  have h4L_pos : 0 < ofNat K 4 * tr.L := OrderedField.mul_pos h4pos tr.L_pos
   have hL_ne : tr.L ≠ 0 := ne_of_gt tr.L_pos
-  -- Check whether ANY step k < T experiences a sign change (or zero gradient)
   by_cases hflip : ∃ k : Nat, k < T ∧ ¬ (0 < tr.g k * tr.g (k + 1))
-  · -- Branch A: sign change or zero gradient at some step k < T!
-    obtain ⟨k, hk, hnotpos⟩ := hflip
+  · obtain ⟨k, hk, hnotpos⟩ := hflip
     have hprod_le : tr.g k * tr.g (k + 1) ≤ 0 := le_of_not_lt hnotpos
-    -- |g_k - g_{k+1}| = |g_k| + |g_{k+1}| when g_k * g_{k+1} ≤ 0
     have habs_add : kabs (tr.g k) + kabs (tr.g (k + 1)) ≤ kabs (tr.g k - tr.g (k + 1)) := by
       have hsq : (kabs (tr.g k) + kabs (tr.g (k + 1))) * (kabs (tr.g k) + kabs (tr.g (k + 1))) ≤
                  kabs (tr.g k - tr.g (k + 1)) * kabs (tr.g k - tr.g (k + 1)) := by
@@ -583,43 +931,8 @@ theorem oned_signgd_zero_gap_pep_upper (tr : ExactSignGD1D K) (T : Nat)
                      mul_neg, neg_mul, neg_add, neg_neg, OrderedField.one_mul]
           ac_rfl
         have hprod_eq : kabs (tr.g k) * kabs (tr.g (k + 1)) = -(tr.g k * tr.g (k + 1)) := by
-          have hsq2 : (kabs (tr.g k) * kabs (tr.g (k + 1))) * (kabs (tr.g k) * kabs (tr.g (k + 1))) =
-                      (-(tr.g k * tr.g (k + 1))) * (-(tr.g k * tr.g (k + 1))) := by
-            have h1 : (kabs (tr.g k) * kabs (tr.g (k + 1))) * (kabs (tr.g k) * kabs (tr.g (k + 1))) =
-                      (kabs (tr.g k) * kabs (tr.g k)) * (kabs (tr.g (k + 1)) * kabs (tr.g (k + 1))) := by ac_rfl
-            rw [h1, kabs_sq, kabs_sq, neg_mul_neg]; ac_rfl
-          have hnn1 : 0 ≤ kabs (tr.g k) * kabs (tr.g (k + 1)) :=
-            OrderedField.mul_nonneg (kabs_nonneg _) (kabs_nonneg _)
-          have hnn2 : 0 ≤ -(tr.g k * tr.g (k + 1)) := neg_nonneg_of_nonpos hprod_le
-          have hdiff : (kabs (tr.g k) * kabs (tr.g (k + 1)) - -(tr.g k * tr.g (k + 1))) *
-                       (kabs (tr.g k) * kabs (tr.g (k + 1)) + -(tr.g k * tr.g (k + 1))) = 0 := by
-            rw [right_distrib_sub, OrderedField.left_distrib, OrderedField.left_distrib]
-            simp only [OrderedField.sub_eq_add_neg, neg_add]
-            have hc : -(tr.g k * tr.g (k + 1)) * (kabs (tr.g k) * kabs (tr.g (k + 1))) =
-                      (kabs (tr.g k) * kabs (tr.g (k + 1))) * -(tr.g k * tr.g (k + 1)) := OrderedField.mul_comm _ _
-            rw [hc]
-            have hre :
-                kabs (tr.g k) * kabs (tr.g (k + 1)) * (kabs (tr.g k) * kabs (tr.g (k + 1))) +
-                kabs (tr.g k) * kabs (tr.g (k + 1)) * -(tr.g k * tr.g (k + 1)) +
-                (-(kabs (tr.g k) * kabs (tr.g (k + 1)) * -(tr.g k * tr.g (k + 1))) +
-                 -(-(tr.g k * tr.g (k + 1)) * -(tr.g k * tr.g (k + 1)))) =
-                (kabs (tr.g k) * kabs (tr.g (k + 1)) * (kabs (tr.g k) * kabs (tr.g (k + 1))) +
-                 -(-(tr.g k * tr.g (k + 1)) * -(tr.g k * tr.g (k + 1)))) +
-                (kabs (tr.g k) * kabs (tr.g (k + 1)) * -(tr.g k * tr.g (k + 1)) +
-                 -(kabs (tr.g k) * kabs (tr.g (k + 1)) * -(tr.g k * tr.g (k + 1)))) := by ac_rfl
-            rw [hre, OrderedField.add_neg_cancel, add_zero, hsq2, OrderedField.add_neg_cancel]
-          cases mul_eq_zero_iff.mp hdiff with
-          | inl hz =>
-            have := congrArg (fun t => t + -(tr.g k * tr.g (k + 1))) hz
-            rwa [sub_add_cancel, OrderedField.zero_add] at this
-          | inr hsum0 =>
-            have h0a : kabs (tr.g k) * kabs (tr.g (k + 1)) = 0 := OrderedField.le_antisymm (by
-              have := OrderedField.add_le_add_left hnn2 (kabs (tr.g k) * kabs (tr.g (k + 1)))
-              rw [add_zero, hsum0] at this; exact this) hnn1
-            have h0b : -(tr.g k * tr.g (k + 1)) = 0 := by rw [h0a, OrderedField.zero_add] at hsum0; exact hsum0
-            rw [h0a, h0b]
+          rw [← kabs_mul, kabs_eq_neg hprod_le]
         rw [hL, hR, hprod_eq]; exact OrderedField.le_refl _
-      -- Deduce a ≤ b from 0 ≤ a, 0 ≤ b, a^2 ≤ b^2
       apply le_of_not_lt; intro hlt
       have hsum_pos : 0 < kabs (tr.g k) + kabs (tr.g (k + 1)) + kabs (tr.g k - tr.g (k + 1)) := by
         have hpos1 : 0 < kabs (tr.g k) + kabs (tr.g (k + 1)) :=
@@ -643,38 +956,34 @@ theorem oned_signgd_zero_gap_pep_upper (tr : ExactSignGD1D K) (T : Nat)
         rw [hre, OrderedField.add_neg_cancel, add_zero, ← OrderedField.sub_eq_add_neg]
       rw [hfac] at hprod_pos
       exact not_le_of_lt (sub_pos.mp hprod_pos) hsq
-    -- |x_k - x_{k+1}| = η |u_k| = η = 2 m* / L, so |g_k| + |g_{k+1}| ≤ L η = 2 m*!
     have hstep_len : kabs (tr.x k - tr.x (k + 1)) = tr.eta := by
       have hdx : tr.x k - tr.x (k + 1) = tr.eta * tr.u k := by
         rw [tr.step_eq k, OrderedField.sub_eq_add_neg, OrderedField.sub_eq_add_neg, neg_add, neg_neg]
         have hre : tr.x k + (-tr.x k + tr.eta * tr.u k) = (tr.x k + -tr.x k) + tr.eta * tr.u k := by ac_rfl
         rw [hre, OrderedField.add_neg_cancel, OrderedField.zero_add]
-      rw [hdx]
-      have hsq : kabs (tr.eta * tr.u k) * kabs (tr.eta * tr.u k) = tr.eta * tr.eta := by
-        rw [kabs_sq]
-        have : (tr.eta * tr.u k) * (tr.eta * tr.u k) = (tr.eta * tr.eta) * (tr.u k * tr.u k) := by ac_rfl
-        rw [this, (tr.sign_unit k).1, mul_one]
-      have hdiff : (kabs (tr.eta * tr.u k) - tr.eta) * (kabs (tr.eta * tr.u k) + tr.eta) = 0 := by
-        rw [right_distrib_sub, OrderedField.left_distrib, OrderedField.left_distrib]
-        simp only [OrderedField.sub_eq_add_neg, neg_add]
-        have hc := OrderedField.mul_comm tr.eta (kabs (tr.eta * tr.u k))
-        rw [hc]
-        have hre :
-            kabs (tr.eta * tr.u k) * kabs (tr.eta * tr.u k) + kabs (tr.eta * tr.u k) * tr.eta +
-            (-(kabs (tr.eta * tr.u k) * tr.eta) + -(tr.eta * tr.eta)) =
-            (kabs (tr.eta * tr.u k) * kabs (tr.eta * tr.u k) + -(tr.eta * tr.eta)) +
-            (kabs (tr.eta * tr.u k) * tr.eta + -(kabs (tr.eta * tr.u k) * tr.eta)) := by ac_rfl
-        rw [hre, OrderedField.add_neg_cancel, add_zero, hsq, OrderedField.add_neg_cancel]
-      cases mul_eq_zero_iff.mp hdiff with
-      | inl hz =>
-        have := congrArg (fun t => t + tr.eta) hz
-        rwa [sub_add_cancel, OrderedField.zero_add] at this
-      | inr hsum0 =>
-        have hpos : 0 < kabs (tr.eta * tr.u k) + tr.eta := by
-          have h1 := add_lt_add_left tr.eta_pos (kabs (tr.eta * tr.u k))
-          rw [add_zero] at h1
-          exact lt_of_le_of_lt (kabs_nonneg _) h1
-        rw [hsum0] at hpos; exact absurd hpos (lt_irrefl 0)
+      rw [hdx, kabs_mul, kabs_eq_self (le_of_lt tr.eta_pos)]
+      have hu1 : kabs (tr.u k) = 1 := by
+        have hsq : kabs (tr.u k) * kabs (tr.u k) = 1 * 1 := by
+          rw [kabs_sq, (tr.sign_unit k).1, OrderedField.one_mul]
+        have hdiff : (kabs (tr.u k) - 1) * (kabs (tr.u k) + 1) = 0 := by
+          rw [right_distrib_sub, OrderedField.left_distrib, OrderedField.left_distrib,
+              OrderedField.sub_eq_add_neg, neg_add, OrderedField.mul_comm 1 (kabs (tr.u k))]
+          have hre : kabs (tr.u k) * kabs (tr.u k) + kabs (tr.u k) * 1 +
+                     (-(kabs (tr.u k) * 1) + -(1 * 1)) =
+                     (kabs (tr.u k) * kabs (tr.u k) + -(1 * 1)) +
+                     (kabs (tr.u k) * 1 + -(kabs (tr.u k) * 1)) := by ac_rfl
+          rw [hre, OrderedField.add_neg_cancel, add_zero, hsq, OrderedField.add_neg_cancel]
+        cases mul_eq_zero_iff.mp hdiff with
+        | inl hz =>
+          have := congrArg (fun t => t + 1) hz
+          rwa [sub_add_cancel, OrderedField.zero_add] at this
+        | inr hsum0 =>
+          have hpos : (0 : K) < kabs (tr.u k) + 1 := by
+            have := add_lt_add_left OrderedField.zero_lt_one (kabs (tr.u k))
+            rw [add_zero] at this
+            exact lt_of_le_of_lt (kabs_nonneg _) this
+          rw [hsum0] at hpos; exact absurd hpos (lt_irrefl 0)
+      rw [hu1, mul_one]
     have hsum_le : kabs (tr.g k) + kabs (tr.g (k + 1)) ≤ mstar + mstar := by
       have hlip := tr.lip k
       rw [hstep_len, heta, mul_div_cancel _ hL_ne] at hlip
@@ -696,19 +1005,15 @@ theorem oned_signgd_zero_gap_pep_upper (tr : ExactSignGD1D K) (T : Nat)
       have hgt2 : mstar + mstar < kabs (tr.g k) + kabs (tr.g (k + 1)) :=
         lt_trans (add_lt_add_left hgt mstar) (add_lt_add_right (lt_of_lt_of_le hgt hge) (kabs (tr.g (k + 1))))
       exact not_le_of_lt hgt2 hsum_le
-  · -- Branch B: ALL steps k < T keep strict same sign (g_k * g_{k+1} > 0)!
-    -- Suppose for contradiction that ALL k ≤ T satisfy m* < |g_k|.
-    obtain ⟨kmin, hkmin, hmin_all⟩ := exists_finMin (fun k => kabs (tr.g k)) (T + 1) (Nat.succ_pos T)
+  · obtain ⟨kmin, hkmin, hmin_all⟩ := exists_finMin (fun k => kabs (tr.g k)) (T + 1) (Nat.succ_pos T)
     refine ⟨kmin, Nat.lt_succ_iff.mp hkmin, ?_⟩
     apply le_of_not_lt; intro hm_gt
-    -- Every step k < T drops by at least: η * m* - L η^2 / 4 = (m*)^2 / L!
     have hstep_drop : ∀ k : Nat, k < T →
         (mstar * mstar) / tr.L < tr.f k - tr.f (k + 1) := by
       intro k hk
       have hpos_prod : 0 < tr.g k * tr.g (k + 1) := by
         apply lt_of_not_le; intro hle
-        exact hflip ⟨k, hk, not_le_of_lt (lt_of_le_of_lt hle (OrderedField.zero_lt_one)) |> fun _ => by
-          intro hgt; exact not_le_of_lt hgt hle⟩
+        exact hflip ⟨k, hk, fun hgt => not_le_of_lt hgt hle⟩
       have hsame_res := sign_same_product (tr.sign_unit k).1 (tr.sign_unit k).2 (le_of_lt hpos_prod)
       have hgk_ne : tr.g k ≠ 0 := fun hz => by
         rw [hz, zero_mul] at hpos_prod; exact lt_irrefl 0 hpos_prod
@@ -720,8 +1025,19 @@ theorem oned_signgd_zero_gap_pep_upper (tr : ExactSignGD1D K) (T : Nat)
         rw [tr.step_eq k, OrderedField.sub_eq_add_neg, OrderedField.sub_eq_add_neg, neg_add, neg_neg]
         have hre : tr.x k + (-tr.x k + tr.eta * tr.u k) = (tr.x k + -tr.x k) + tr.eta * tr.u k := by ac_rfl
         rw [hre, OrderedField.add_neg_cancel, OrderedField.zero_add]
-      have hinterp := tr.interp k
-      rw [hdx] at hinterp
+      -- Drop the nonnegative (g_k - g_{k+1})^2 / (4 L) term from tr.interp k
+      have hinterp_base :
+          (tr.g k + tr.g (k + 1)) * (tr.x k - tr.x (k + 1)) / ofNat K 2 -
+            tr.L * ((tr.x k - tr.x (k + 1)) * (tr.x k - tr.x (k + 1))) / ofNat K 4 ≤
+          tr.f k - tr.f (k + 1) := by
+        have hnn : 0 ≤ (tr.g k - tr.g (k + 1)) * (tr.g k - tr.g (k + 1)) / (ofNat K 4 * tr.L) :=
+          div_nonneg (sq_nonneg _) h4L_pos
+        have h1 := OrderedField.add_le_add_left hnn
+          ((tr.g k + tr.g (k + 1)) * (tr.x k - tr.x (k + 1)) / ofNat K 2 -
+            tr.L * ((tr.x k - tr.x (k + 1)) * (tr.x k - tr.x (k + 1))) / ofNat K 4)
+        rw [add_zero] at h1
+        exact OrderedField.le_trans h1 (tr.interp k)
+      rw [hdx] at hinterp_base
       have hlin : (tr.g k + tr.g (k + 1)) * (tr.eta * tr.u k) =
                   tr.eta * (kabs (tr.g k) + kabs (tr.g (k + 1))) := by
         rw [right_distrib]
@@ -731,7 +1047,7 @@ theorem oned_signgd_zero_gap_pep_upper (tr : ExactSignGD1D K) (T : Nat)
       have hsqx : (tr.eta * tr.u k) * (tr.eta * tr.u k) = tr.eta * tr.eta := by
         have : (tr.eta * tr.u k) * (tr.eta * tr.u k) = (tr.eta * tr.eta) * (tr.u k * tr.u k) := by ac_rfl
         rw [this, (tr.sign_unit k).1, mul_one]
-      rw [hlin, hsqx] at hinterp
+      rw [hlin, hsqx] at hinterp_base
       have hgk_gt : mstar < kabs (tr.g k) :=
         lt_of_lt_of_le hm_gt (hmin_all k (Nat.lt_succ_of_lt hk))
       have hgk1_gt : mstar < kabs (tr.g (k + 1)) :=
@@ -778,8 +1094,7 @@ theorem oned_signgd_zero_gap_pep_upper (tr : ExactSignGD1D K) (T : Nat)
         rw [← hquad_eq]
         have := add_lt_add_right hdiv_gt (-(tr.L * (tr.eta * tr.eta) / ofNat K 4))
         rwa [← OrderedField.sub_eq_add_neg, ← OrderedField.sub_eq_add_neg] at this
-      exact lt_of_lt_of_le hgt_step hinterp
-    -- Sum T steps + strict terminal WithLB: f_0 - f_* > (2T + 1) (m*)^2 / (2 L) — contradiction!
+      exact lt_of_lt_of_le hgt_step hinterp_base
     have hsum_le : ofNat K T * ((mstar * mstar) / tr.L) ≤ tr.f 0 - tr.f T := by
       rw [← finSum_const, ← finSum_telescope tr.f T]
       exact finSum_le (fun k hk => le_of_lt (hstep_drop k hk))
@@ -816,183 +1131,770 @@ theorem oned_signgd_zero_gap_pep_upper (tr : ExactSignGD1D K) (T : Nat)
     rw [hcomb_eq] at htot_gt
     exact not_le_of_lt htot_gt hDelta
 
-/-- **Matching Zero-Gap Sawtooth + Quadratic-Tail Lower-Bound Witness (ALL `T ≥ 0`!):**
-    For EVERY `T : Nat`, EVERY `L > 0`, and EVERY `m > 0` in ANY `OrderedField K`,
-    constructs an EXPLICIT `ExactSignGD1D K` trajectory (`x_k = (T - k) * η + m / L`,
-    `g_k = m`, `f_k = (T - k) * (m^2 / L) + m^2 / (2 L)` for `k ≤ T`) that satisfies ALL
-    hypotheses of `ExactSignGD1D` with:
-    - `η = 2 m / L`,
-    - `f_0 - f_* = ((2 T + 1) / (2 L)) * m^2` (EXACT!),
-    - `∀ k ≤ T, |g_k| = m` (EXACT ZERO GAP: Upper Bound = Lower Bound for EVERY `T ≥ 0`!). -/
-theorem oned_signgd_zero_gap_sawtooth_lower (T : Nat) {L m : K} (hL : 0 < L) (hm : 0 < m) :
-    ∃ tr : ExactSignGD1D K,
-      tr.L = L ∧
-      tr.eta = ofNat K 2 * m / L ∧
-      tr.f 0 - tr.f_star = ofNat K (2 * T + 1) * (m * m) / (ofNat K 2 * L) ∧
-      (∀ k : Nat, k ≤ T → kabs (tr.g k) = m) := by
-  have h2pos : (0 : K) < ofNat K 2 := ofNat_pos (by omega)
-  have h4pos : (0 : K) < ofNat K 4 := ofNat_pos (by omega)
-  have h2L_pos : 0 < ofNat K 2 * L := OrderedField.mul_pos h2pos hL
-  have hL_ne : L ≠ 0 := ne_of_gt hL
-  let eta := ofNat K 2 * m / L
-  have heta_pos : 0 < eta := div_pos (OrderedField.mul_pos h2pos hm) hL
-  -- Construct exact trajectory: constant positive gradient g_k = m, step x_k = -k * eta,
-  -- function drop f_k = (T - k) * (m^2 / L) + m^2 / (2 L) for k ≤ T (and f_k = m^2 / (2 L) shifted below)
-  -- Even cleaner for ALL k : Nat: set f_k = ((T : Int) - k) * (m^2 / L) + m^2 / (2 L) for k ≤ T,
-  -- wait: `with_lb` must hold for ALL k : Nat, so clamp k at T (Wait: `step_eq` holds for ALL k!).
-  -- Actually: set g_k = m for k ≤ T and g_k = 0 for k > T? Wait: `lip` requires |g_T - g_{T+1}| ≤ L η = 2 m,
-  -- and |m - 0| = m ≤ 2 m HOLDS!! AND for k = T: interp needs (m + 0) * η / 2 - L η^2 / 4 = m^2 / L - m^2 / L = 0 ≤ f_T - f_{T+1}!!
-  -- WHOA!! CHECK THAT!!
-  -- At k = T: g_T = m, g_{T+1} = 0, x_T - x_{T+1} = η = 2 m / L:
-  --   interp LHS = (m + 0) * (2 m / L) / 2 - L * (4 m^2 / L^2) / 4 = m^2 / L - m^2 / L = 0!!
-  --   Set f_{T+1} = f_T = m^2 / (2 L) (and for all k > T: g_k = 0, u_k = 1, f_k = m^2 / (2 L))!!
-  --   CHECK ALL k > T: g_k = g_{k+1} = 0, interp LHS = 0 - L η^2 / 4 = -m^2 / L ≤ 0 = f_k - f_{k+1}!!
-  --   CHECK `lip` for ALL k:
-  --     k < T: |m - m| = 0 ≤ 2 m.
-  --     k = T: |m - 0| = m ≤ 2 m.
-  --     k > T: |0 - 0| = 0 ≤ 2 m.
-  --   CHECK `with_lb` for ALL k:
-  --     k ≤ T: m^2 / (2 L) ≤ (T - k) (m^2 / L) + m^2 / (2 L).
-  --     k > T: 0 ≤ m^2 / (2 L).
-  --   EVERY SINGLE AXIOM OF `ExactSignGD1D` HOLDS FOR ALL `k : Nat` WITH ZERO APPROXIMATION!!
-  let tr : ExactSignGD1D K := {
-    L := L
-    L_pos := hL
-    eta := eta
-    eta_pos := heta_pos
-    x := fun k => -(ofNat K k * eta)
-    f := fun k =>
-      if k ≤ T then ofNat K (T - k) * ((m * m) / L) + (m * m) / (ofNat K 2 * L)
-      else (m * m) / (ofNat K 2 * L)
-    g := fun k => if k ≤ T then m else 0
-    u := fun _ => 1
-    f_star := 0
-    step_eq := fun k => by
-      simp only [mul_one, ofNat, right_distrib, OrderedField.one_mul, neg_add, OrderedField.sub_eq_add_neg]
-    sign_unit := fun k => by
-      refine ⟨OrderedField.one_mul 1, ?_⟩
-      by_cases hk : k ≤ T
-      · simp only [hk, ↓reduceIte, mul_one, kabs_eq_self (le_of_lt hm)]
-      · simp only [hk, ↓reduceIte, zero_mul, kabs_eq_self (OrderedField.le_refl 0)]
-    interp := fun k => by
-      have hdx : -(ofNat K k * eta) - -(ofNat K (k + 1) * eta) = eta := by
-        simp only [ofNat, right_distrib, OrderedField.one_mul, neg_add, OrderedField.sub_eq_add_neg, neg_neg]
-        have hre : -(ofNat K k * eta) + (ofNat K k * eta + eta) =
-                   (-(ofNat K k * eta) + ofNat K k * eta) + eta := by ac_rfl
-        rw [hre, neg_add_cancel, OrderedField.zero_add]
-      rw [hdx]
-      have hquad : L * (eta * eta) / ofNat K 4 = (m * m) / L := by
-        apply mul_right_cancel (ne_of_gt h4pos)
-        rw [div_mul_cancel _ (ne_of_gt h4pos)]
-        apply mul_right_cancel hL_ne
-        have h4def : ofNat K 4 = ofNat K 2 * ofNat K 2 := by rw [← ofNat_mul]
-        have hL1 : L * (eta * eta) * L = (eta * L) * (eta * L) := by ac_rfl
-        have heL : eta * L = ofNat K 2 * m := div_mul_cancel _ hL_ne
-        have hR1 : (m * m) / L * ofNat K 4 * L = ((m * m) / L * L) * ofNat K 4 := by ac_rfl
-        rw [hL1, heL, hR1, div_mul_cancel _ hL_ne, h4def]; ac_rfl
-      rw [hquad]
-      by_cases hk1 : k + 1 ≤ T
-      · have hk : k ≤ T := by omega
-        simp only [hk, hk1, ↓reduceIte]
-        have hlin : (m + m) * eta / ofNat K 2 = ofNat K 2 * ((m * m) / L) := by
-          apply mul_right_cancel (ne_of_gt h2pos)
-          rw [div_mul_cancel _ (ne_of_gt h2pos)]
-          apply mul_right_cancel hL_ne
-          have h2def : ofNat K 2 = 1 + 1 := by simp only [ofNat, OrderedField.zero_add]
-          have hL1 : (m + m) * eta * L = (m + m) * (eta * L) := OrderedField.mul_assoc _ _ _
-          have heL : eta * L = ofNat K 2 * m := div_mul_cancel _ hL_ne
-          have hR1 : ofNat K 2 * ((m * m) / L) * ofNat K 2 * L =
-                     ofNat K 2 * ofNat K 2 * ((m * m) / L * L) := by ac_rfl
-          rw [hL1, heL, hR1, div_mul_cancel _ hL_ne, h2def]
-          simp only [OrderedField.left_distrib, right_distrib, OrderedField.one_mul]
-        have hsub_val : ofNat K 2 * ((m * m) / L) - (m * m) / L = (m * m) / L := by
-          have h2def : ofNat K 2 = 1 + 1 := by simp only [ofNat, OrderedField.zero_add]
-          rw [h2def, right_distrib, OrderedField.one_mul, add_sub_cancel]
-        have hTk : T - k = (T - (k + 1)) + 1 := by omega
-        rw [hlin, hsub_val, hTk, ofNat_add, ofNat_one, right_distrib, OrderedField.one_mul]
-        have hdiff : ofNat K (T - (k + 1)) * (m * m / L) + m * m / L + m * m / (ofNat K 2 * L) -
-                     (ofNat K (T - (k + 1)) * (m * m / L) + m * m / (ofNat K 2 * L)) = m * m / L := by
+/-- **Direct `SmoothFunction1D` Zero-Gap PEP Upper Bound Corollary:**
+    For EVERY genuine global `C^{1,1}_L` function `fn : SmoothFunction1D K` and EVERY SignGD
+    trajectory `x_{k+1} = x_k - η u_k` with `η = 2 m* / L` and `f(x_0) - f_* ≤ (2T+1) (m*)^2 / (2 L)`:
+      `∃ k ≤ T, |fn.g (x k)| ≤ m*`. -/
+theorem smooth1d_signgd_zero_gap_pep_upper (fn : SmoothFunction1D K) (T : Nat)
+    {mstar : K} (hmpos : 0 < mstar)
+    (x u : Nat → K)
+    (hstep : ∀ k : Nat, x (k + 1) = x k - (ofNat K 2 * mstar / fn.L) * u k)
+    (hsign : ∀ k : Nat, u k * u k = 1 ∧ fn.g (x k) * u k = kabs (fn.g (x k)))
+    (hDelta : fn.f (x 0) - fn.f_star ≤ ofNat K (2 * T + 1) * (mstar * mstar) / (ofNat K 2 * fn.L)) :
+    ∃ k : Nat, k ≤ T ∧ kabs (fn.g (x k)) ≤ mstar := by
+  have heta_pos : 0 < ofNat K 2 * mstar / fn.L :=
+    div_pos (OrderedField.mul_pos (ofNat_pos (by omega)) hmpos) fn.L_pos
+  exact oned_signgd_zero_gap_pep_upper
+    (fn.toExactSignGD1D (ofNat K 2 * mstar / fn.L) heta_pos x u hstep hsign)
+    T hmpos rfl hDelta
+
+/-! ### Explicit Global `C^{1,1}_L` Piecewise-Quadratic Sawtooth Spline Lower Bound (ALL `T ≥ 0`) -/
+
+/-- Unbounded global `C^{1,1}_L` pair `(f, g) : K → K` (used to glue finite piecewise quadratic splines
+    before attaching the global lower bound `0 ≤ f x`). -/
+private structure SmoothPair1D (K : Type u) [OrderedField K] (L : K) where
+  f : K → K
+  g : K → K
+  grad_lip : ∀ x y : K, kabs (g x - g y) ≤ L * kabs (x - y)
+  taylor_smooth : ∀ x y : K,
+    kabs (f y - f x - g x * (y - x)) ≤ (L / ofNat K 2) * ((y - x) * (y - x))
+
+/-- Every quadratic `f(x) = f0 + g0 (x - c) + (s / 2) (x - c)^2` with `|s| ≤ L` is globally `C^{1,1}_L`. -/
+private def quadSmoothPair {L : K} (_hL : 0 < L) (c f0 g0 s : K) (hs : kabs s ≤ L) :
+    SmoothPair1D K L where
+  f := fun x => f0 + g0 * (x - c) + (s / ofNat K 2) * ((x - c) * (x - c))
+  g := fun x => g0 + s * (x - c)
+  grad_lip := fun x y => by
+    have hdiff : (g0 + s * (x - c)) - (g0 + s * (y - c)) = s * (x - y) := by
+      simp only [OrderedField.sub_eq_add_neg, OrderedField.left_distrib, mul_neg, neg_add, neg_neg]
+      have hre : g0 + (s * x + -(s * c)) + (-g0 + (-(s * y) + s * c)) =
+                 s * x + -(s * y) + ((g0 + -g0) + (-(s * c) + s * c)) := by ac_rfl
+      rw [hre, OrderedField.add_neg_cancel, neg_add_cancel, add_zero, add_zero]
+    rw [hdiff, kabs_mul]
+    exact mul_le_mul_of_nonneg_right hs (kabs_nonneg (x - y))
+  taylor_smooth := fun x y => by
+    have h2pos : (0 : K) < ofNat K 2 := ofNat_pos (by omega)
+    have h2ne : ofNat K 2 ≠ 0 := ne_of_gt h2pos
+    have hrem :
+        (f0 + g0 * (y - c) + (s / ofNat K 2) * ((y - c) * (y - c))) -
+        (f0 + g0 * (x - c) + (s / ofNat K 2) * ((x - c) * (x - c))) -
+        (g0 + s * (x - c)) * (y - x) =
+        (s / ofNat K 2) * ((y - x) * (y - x)) := by
+      apply mul_right_cancel h2ne
+      rw [right_distrib_sub, right_distrib_sub]
+      have h1 : (s / ofNat K 2) * ((y - x) * (y - x)) * ofNat K 2 = s * ((y - x) * (y - x)) := by
+        have hre : (s / ofNat K 2) * ((y - x) * (y - x)) * ofNat K 2 =
+                   (s / ofNat K 2 * ofNat K 2) * ((y - x) * (y - x)) := by ac_rfl
+        rw [hre, div_mul_cancel _ h2ne]
+      rw [h1]
+      have h2f : ∀ t : K, (f0 + g0 * t + (s / ofNat K 2) * (t * t)) * ofNat K 2 =
+                          f0 * ofNat K 2 + g0 * t * ofNat K 2 + s * (t * t) := fun t => by
+        rw [right_distrib, right_distrib]
+        have hre : (s / ofNat K 2) * (t * t) * ofNat K 2 = (s / ofNat K 2 * ofNat K 2) * (t * t) := by ac_rfl
+        rw [hre, div_mul_cancel _ h2ne]
+      rw [h2f (y - c), h2f (x - c)]
+      have h2def : ofNat K 2 = 1 + 1 := by simp only [ofNat, OrderedField.zero_add]
+      -- Write y - c = (x - c) + (y - x)
+      let a := x - c
+      let d := y - x
+      have hyc : y - c = a + d := by
+        dsimp only [a, d]
+        simp only [OrderedField.sub_eq_add_neg]
+        have hre : x + -c + (y + -x) = y + -c + (x + -x) := by ac_rfl
+        rw [hre, OrderedField.add_neg_cancel, add_zero]
+      show (f0 * ofNat K 2 + g0 * (y - c) * ofNat K 2 + s * ((y - c) * (y - c))) -
+           (f0 * ofNat K 2 + g0 * a * ofNat K 2 + s * (a * a)) -
+           (g0 + s * a) * d * ofNat K 2 = s * (d * d)
+      rw [hyc, h2def]
+      simp only [OrderedField.sub_eq_add_neg, OrderedField.left_distrib, right_distrib, neg_add, mul_one]
+      have hre :
+          f0 + f0 + (g0 * a + g0 * d + (g0 * a + g0 * d)) +
+          (s * (a * a) + s * (d * a) + (s * (a * d) + s * (d * d))) +
+          (-f0 + -f0 + (-(g0 * a) + -(g0 * a)) + -(s * (a * a))) +
+          (-(g0 * d) + -(s * a * d) + (-(g0 * d) + -(s * a * d))) =
+          s * (d * d) +
+          ((f0 + -f0) + (f0 + -f0) + (g0 * a + -(g0 * a)) + (g0 * a + -(g0 * a)) +
+           (g0 * d + -(g0 * d)) + (g0 * d + -(g0 * d)) + (s * (a * a) + -(s * (a * a))) +
+           (s * (a * d) + -(s * a * d)) + (s * (d * a) + -(s * a * d))) := by ac_rfl
+      have he1 : s * (a * d) = s * a * d := (OrderedField.mul_assoc _ _ _).symm
+      have he2 : s * (d * a) = s * a * d := by ac_rfl
+      rw [hre, he1, he2]
+      simp only [OrderedField.add_neg_cancel, add_zero]
+    rw [hrem, kabs_mul, kabs_eq_self (sq_nonneg (y - x))]
+    have hs2 : kabs (s / ofNat K 2) ≤ L / ofNat K 2 := by
+      have hmul : kabs (s / ofNat K 2) * ofNat K 2 = kabs s := by
+        have h2k : kabs (ofNat K 2) = ofNat K 2 := kabs_eq_self (le_of_lt h2pos)
+        calc kabs (s / ofNat K 2) * ofNat K 2
+            = kabs (s / ofNat K 2) * kabs (ofNat K 2) := by rw [h2k]
+          _ = kabs (s / ofNat K 2 * ofNat K 2) := (kabs_mul _ _).symm
+          _ = kabs s := by rw [div_mul_cancel _ h2ne]
+      have hle := div_le_div_of_nonneg_right hs h2pos
+      rw [← hmul] at hle
+      have hcancel : kabs (s / ofNat K 2) * ofNat K 2 / ofNat K 2 = kabs (s / ofNat K 2) := by
+        apply mul_right_cancel h2ne
+        rw [div_mul_cancel _ h2ne]
+      rwa [hcancel] at hle
+    exact mul_le_mul_of_nonneg_right hs2 (sq_nonneg (y - x))
+
+/-- **Exact `C^{1,1}_L` Knot-Gluing Combinator:**
+    Gluing two globally `C^{1,1}_L` pairs `(p1, p2)` at any knot `c` where `p1.f c = p2.f c`
+    and `p1.g c = p2.g c` yields a globally `C^{1,1}_L` pair `(f, g)` on ALL of `K`! -/
+private noncomputable def glueSmoothPair {L : K} (_hL : 0 < L) (c : K)
+    (p1 p2 : SmoothPair1D K L) (hf : p1.f c = p2.f c) (hg : p1.g c = p2.g c) :
+    SmoothPair1D K L :=
+  let _ := fun x : K => Classical.propDecidable (x ≤ c)
+  { f := fun x => if x ≤ c then p1.f x else p2.f x
+    g := fun x => if x ≤ c then p1.g x else p2.g x
+    grad_lip := fun x y => by
+      by_cases hx : x ≤ c <;> by_cases hy : y ≤ c
+      · simp only [hx, hy, ↓reduceIte]; exact p1.grad_lip x y
+      · simp only [hx, hy, ↓reduceIte]
+        have hcy : c < y := lt_of_not_le hy
+        have h1 : p1.g x - p2.g y = (p1.g x - p1.g c) + (p2.g c - p2.g y) := by
+          rw [hg]; simp only [OrderedField.sub_eq_add_neg]
+          have hre : p1.g x + -p2.g c + (p2.g c + -p2.g y) = p1.g x + -p2.g y + (-p2.g c + p2.g c) := by ac_rfl
+          rw [hre, neg_add_cancel, add_zero]
+        rw [h1]
+        have htri := kabs_add_le (p1.g x - p1.g c) (p2.g c - p2.g y)
+        have hsum := add_le_add (p1.grad_lip x c) (p2.grad_lip c y)
+        have ha : kabs (x - c) = c - x := by rw [kabs_sub_comm, kabs_eq_self (sub_nonneg.mpr hx)]
+        have hb : kabs (c - y) = y - c := by rw [kabs_sub_comm, kabs_eq_self (sub_nonneg.mpr (le_of_lt hcy))]
+        have hab : kabs (x - y) = y - x := by
+          rw [kabs_sub_comm, kabs_eq_self (sub_nonneg.mpr (le_of_lt (lt_of_le_of_lt hx hcy)))]
+        rw [ha, hb, ← OrderedField.left_distrib] at hsum
+        have hadd : (c - x) + (y - c) = y - x := by
+          simp only [OrderedField.sub_eq_add_neg]
+          have hre : c + -x + (y + -c) = y + -x + (c + -c) := by ac_rfl
+          rw [hre, OrderedField.add_neg_cancel, add_zero]
+        rw [hadd, ← hab] at hsum
+        exact OrderedField.le_trans htri hsum
+      · simp only [hx, hy, ↓reduceIte]
+        have hcx : c < x := lt_of_not_le hx
+        have h1 : p2.g x - p1.g y = (p2.g x - p2.g c) + (p1.g c - p1.g y) := by
+          rw [← hg]; simp only [OrderedField.sub_eq_add_neg]
+          have hre : p2.g x + -p1.g c + (p1.g c + -p1.g y) = p2.g x + -p1.g y + (-p1.g c + p1.g c) := by ac_rfl
+          rw [hre, neg_add_cancel, add_zero]
+        rw [h1]
+        have htri := kabs_add_le (p2.g x - p2.g c) (p1.g c - p1.g y)
+        have hsum := add_le_add (p2.grad_lip x c) (p1.grad_lip c y)
+        have ha : kabs (x - c) = x - c := kabs_eq_self (sub_nonneg.mpr (le_of_lt hcx))
+        have hb : kabs (c - y) = c - y := kabs_eq_self (sub_nonneg.mpr hy)
+        have hab : kabs (x - y) = x - y := kabs_eq_self (sub_nonneg.mpr (le_of_lt (lt_of_le_of_lt hy hcx)))
+        rw [ha, hb, ← OrderedField.left_distrib] at hsum
+        have hadd : (x - c) + (c - y) = x - y := by
+          simp only [OrderedField.sub_eq_add_neg]
+          have hre : x + -c + (c + -y) = x + -y + (-c + c) := by ac_rfl
+          rw [hre, neg_add_cancel, add_zero]
+        rw [hadd, ← hab] at hsum
+        exact OrderedField.le_trans htri hsum
+      · simp only [hx, hy, ↓reduceIte]; exact p2.grad_lip x y
+    taylor_smooth := fun x y => by
+      have h2pos : (0 : K) < ofNat K 2 := ofNat_pos (by omega)
+      have h2ne : ofNat K 2 ≠ 0 := ne_of_gt h2pos
+      by_cases hx : x ≤ c <;> by_cases hy : y ≤ c
+      · simp only [hx, hy, ↓reduceIte]; exact p1.taylor_smooth x y
+      · simp only [hx, hy, ↓reduceIte]
+        have hcy : c < y := lt_of_not_le hy
+        let a := c - x
+        let b := y - c
+        have ha_nn : 0 ≤ a := sub_nonneg.mpr hx
+        have hb_nn : 0 ≤ b := sub_nonneg.mpr (le_of_lt hcy)
+        have hyx : y - x = a + b := by
+          dsimp only [a, b]; simp only [OrderedField.sub_eq_add_neg]
+          have hre : c + -x + (y + -c) = y + -x + (c + -c) := by ac_rfl
+          rw [hre, OrderedField.add_neg_cancel, add_zero]
+        have hsplit : p2.f y - p1.f x - p1.g x * (y - x) =
+                      ((p1.f c - p1.f x - p1.g x * a) + (p2.f y - p2.f c - p2.g c * b)) +
+                      (p1.g c - p1.g x) * b := by
+          rw [hyx, hf, hg, OrderedField.left_distrib, right_distrib_sub]
           simp only [OrderedField.sub_eq_add_neg, neg_add]
           have hre :
-              ofNat K (T - (k + 1)) * (m * m / L) + m * m / L + m * m / (ofNat K 2 * L) +
-              (-(ofNat K (T - (k + 1)) * (m * m / L)) + -(m * m / (ofNat K 2 * L))) =
-              m * m / L + ((ofNat K (T - (k + 1)) * (m * m / L) + -(ofNat K (T - (k + 1)) * (m * m / L))) +
-                           (m * m / (ofNat K 2 * L) + -(m * m / (ofNat K 2 * L)))) := by ac_rfl
+              p2.f c + -p1.f x + -(p1.g x * a) + (p2.f y + -p2.f c + -(p2.g c * b)) +
+              (p2.g c * b + -(p1.g x * b)) =
+              p2.f y + -p1.f x + (-(p1.g x * a) + -(p1.g x * b)) +
+              ((p2.f c + -p2.f c) + (-(p2.g c * b) + p2.g c * b)) := by ac_rfl
+          rw [hre, OrderedField.add_neg_cancel, neg_add_cancel, add_zero, add_zero]
+        rw [hsplit]
+        have htri1 := kabs_add_le ((p1.f c - p1.f x - p1.g x * a) + (p2.f y - p2.f c - p2.g c * b))
+                                  ((p1.g c - p1.g x) * b)
+        have htri2 := kabs_add_le (p1.f c - p1.f x - p1.g x * a) (p2.f y - p2.f c - p2.g c * b)
+        have htri := OrderedField.le_trans htri1 (add_le_add_right htri2 _)
+        have ht1 := p1.taylor_smooth x c
+        have ht2 := p2.taylor_smooth c y
+        have ht3 : kabs ((p1.g c - p1.g x) * b) ≤ L * (a * b) := by
+          rw [kabs_mul, kabs_eq_self hb_nn]
+          have hlip := p1.grad_lip c x
+          rw [kabs_eq_self ha_nn] at hlip
+          have hm := mul_le_mul_of_nonneg_right hlip hb_nn
+          rwa [OrderedField.mul_assoc] at hm
+        have hsum := add_le_add (add_le_add ht1 ht2) ht3
+        have hid : (L / ofNat K 2) * (a * a) + (L / ofNat K 2) * (b * b) + L * (a * b) =
+                   (L / ofNat K 2) * ((y - x) * (y - x)) := by
+          rw [hyx]
+          apply mul_right_cancel h2ne
+          rw [right_distrib, right_distrib]
+          have hc : ∀ u : K, (L / ofNat K 2) * u * ofNat K 2 = L * u := fun u => by
+            have hre : (L / ofNat K 2) * u * ofNat K 2 = (L / ofNat K 2 * ofNat K 2) * u := by ac_rfl
+            rw [hre, div_mul_cancel _ h2ne]
+          rw [hc (a * a), hc (b * b), hc ((a + b) * (a + b))]
+          have h2def : ofNat K 2 = 1 + 1 := by simp only [ofNat, OrderedField.zero_add]
+          rw [h2def]
+          simp only [OrderedField.left_distrib, right_distrib, mul_one]; ac_rfl
+        rw [hid] at hsum
+        exact OrderedField.le_trans htri hsum
+      · simp only [hx, hy, ↓reduceIte]
+        have hcx : c < x := lt_of_not_le hx
+        let a := x - c
+        let b := c - y
+        have ha_nn : 0 ≤ a := sub_nonneg.mpr (le_of_lt hcx)
+        have hb_nn : 0 ≤ b := sub_nonneg.mpr hy
+        have hxy : x - y = a + b := by
+          dsimp only [a, b]; simp only [OrderedField.sub_eq_add_neg]
+          have hre : x + -c + (c + -y) = x + -y + (-c + c) := by ac_rfl
+          rw [hre, neg_add_cancel, add_zero]
+        have hyx : y - x = -(a + b) := by
+          rw [← hxy]; simp only [OrderedField.sub_eq_add_neg, neg_add, neg_neg, OrderedField.add_comm]
+        have hcx_neg : c - x = -a := by
+          dsimp only [a]; simp only [OrderedField.sub_eq_add_neg, neg_add, neg_neg, OrderedField.add_comm]
+        have hyc_neg : y - c = -b := by
+          dsimp only [b]; simp only [OrderedField.sub_eq_add_neg, neg_add, neg_neg, OrderedField.add_comm]
+        have hsplit : p1.f y - p2.f x - p2.g x * (y - x) =
+                      ((p2.f c - p2.f x - p2.g x * (c - x)) + (p1.f y - p1.f c - p1.g c * (y - c))) +
+                      (p2.g c - p2.g x) * (y - c) := by
+          rw [hyx, hcx_neg, hyc_neg, ← hf, ← hg, neg_add, OrderedField.left_distrib, right_distrib_sub]
+          simp only [OrderedField.sub_eq_add_neg, neg_add, neg_neg, mul_neg]
+          have hre :
+              p1.f c + -p2.f x + p2.g x * a + (p1.f y + -p1.f c + p1.g c * b) +
+              (-(p1.g c * b) + p2.g x * b) =
+              p1.f y + -p2.f x + (p2.g x * a + p2.g x * b) +
+              ((p1.f c + -p1.f c) + (p1.g c * b + -(p1.g c * b))) := by ac_rfl
           rw [hre, OrderedField.add_neg_cancel, OrderedField.add_neg_cancel, add_zero, add_zero]
-        rw [hdiff]; exact OrderedField.le_refl _
-      · by_cases hk : k ≤ T
-        · have hkT : k = T := by omega
-          subst hkT
-          simp only [Nat.le_refl, hk1, ↓reduceIte, Nat.sub_self, ofNat_zero, zero_mul,
-                     OrderedField.zero_add, add_zero, sub_self]
-          have hlin : m * eta / ofNat K 2 = (m * m) / L := by
-            apply mul_right_cancel (ne_of_gt h2pos)
-            rw [div_mul_cancel _ (ne_of_gt h2pos)]
-            apply mul_right_cancel hL_ne
-            have hL1 : m * eta * L = m * (eta * L) := OrderedField.mul_assoc _ _ _
-            have heL : eta * L = ofNat K 2 * m := div_mul_cancel _ hL_ne
-            have hR1 : (m * m) / L * ofNat K 2 * L = ((m * m) / L * L) * ofNat K 2 := by ac_rfl
-            rw [hL1, heL, hR1, div_mul_cancel _ hL_ne]; ac_rfl
-          rw [hlin, sub_self]; exact OrderedField.le_refl 0
-        · simp only [hk, hk1, ↓reduceIte, add_zero, zero_mul, sub_self]
-          have h0div : (0 : K) / ofNat K 2 = 0 := by
-            apply mul_right_cancel (ne_of_gt h2pos)
-            rw [div_mul_cancel _ (ne_of_gt h2pos), zero_mul]
-          rw [h0div, zero_sub]
-          have hnn : 0 ≤ (m * m) / L := div_nonneg (sq_nonneg m) hL
-          have hneg := neg_le_neg hnn; rwa [neg_zero] at hneg
-    lip := fun k => by
-      have hdx : -(ofNat K k * eta) - -(ofNat K (k + 1) * eta) = eta := by
-        simp only [ofNat, right_distrib, OrderedField.one_mul, neg_add, OrderedField.sub_eq_add_neg, neg_neg]
-        have hre : -(ofNat K k * eta) + (ofNat K k * eta + eta) =
-                   (-(ofNat K k * eta) + ofNat K k * eta) + eta := by ac_rfl
-        rw [hre, neg_add_cancel, OrderedField.zero_add]
-      rw [hdx, kabs_eq_self (le_of_lt heta_pos)]
-      have hLeta : L * eta = m + m := by
-        rw [mul_div_cancel _ hL_ne]
+        rw [hsplit]
+        have htri1 := kabs_add_le ((p2.f c - p2.f x - p2.g x * (c - x)) + (p1.f y - p1.f c - p1.g c * (y - c)))
+                                  ((p2.g c - p2.g x) * (y - c))
+        have htri2 := kabs_add_le (p2.f c - p2.f x - p2.g x * (c - x)) (p1.f y - p1.f c - p1.g c * (y - c))
+        have htri := OrderedField.le_trans htri1 (add_le_add_right htri2 _)
+        have ht1 : kabs (p2.f c - p2.f x - p2.g x * (c - x)) ≤ (L / ofNat K 2) * (a * a) := by
+          have h := p2.taylor_smooth x c
+          have hsq : (c - x) * (c - x) = a * a := by rw [hcx_neg, neg_mul_neg]
+          rwa [hsq] at h
+        have ht2 : kabs (p1.f y - p1.f c - p1.g c * (y - c)) ≤ (L / ofNat K 2) * (b * b) := by
+          have h := p1.taylor_smooth c y
+          have hsq : (y - c) * (y - c) = b * b := by rw [hyc_neg, neg_mul_neg]
+          rwa [hsq] at h
+        have ht3 : kabs ((p2.g c - p2.g x) * (y - c)) ≤ L * (a * b) := by
+          rw [kabs_mul, hyc_neg, kabs_neg, kabs_eq_self hb_nn]
+          have hlip := p2.grad_lip c x
+          rw [hcx_neg, kabs_neg, kabs_eq_self ha_nn] at hlip
+          have hm := mul_le_mul_of_nonneg_right hlip hb_nn
+          rwa [OrderedField.mul_assoc] at hm
+        have hsum := add_le_add (add_le_add ht1 ht2) ht3
+        have hid : (L / ofNat K 2) * (a * a) + (L / ofNat K 2) * (b * b) + L * (a * b) =
+                   (L / ofNat K 2) * ((y - x) * (y - x)) := by
+          rw [hyx, neg_mul_neg]
+          apply mul_right_cancel h2ne
+          rw [right_distrib, right_distrib]
+          have hc : ∀ u : K, (L / ofNat K 2) * u * ofNat K 2 = L * u := fun u => by
+            have hre : (L / ofNat K 2) * u * ofNat K 2 = (L / ofNat K 2 * ofNat K 2) * u := by ac_rfl
+            rw [hre, div_mul_cancel _ h2ne]
+          rw [hc (a * a), hc (b * b), hc ((a + b) * (a + b))]
+          have h2def : ofNat K 2 = 1 + 1 := by simp only [ofNat, OrderedField.zero_add]
+          rw [h2def]
+          simp only [OrderedField.left_distrib, right_distrib, mul_one]; ac_rfl
+        rw [hid] at hsum
+        exact OrderedField.le_trans htri hsum
+      · simp only [hx, hy, ↓reduceIte]; exact p2.taylor_smooth x y }
+
+private theorem glueSmoothPair_left {L : K} (hL : 0 < L) (c : K)
+    (p1 p2 : SmoothPair1D K L) (hf : p1.f c = p2.f c) (hg : p1.g c = p2.g c)
+    {x : K} (hx : x ≤ c) :
+    (glueSmoothPair hL c p1 p2 hf hg).f x = p1.f x ∧
+    (glueSmoothPair hL c p1 p2 hf hg).g x = p1.g x := by
+  unfold glueSmoothPair
+  dsimp only
+  simp only [hx, ↓reduceIte, and_self]
+
+private theorem glueSmoothPair_right {L : K} (hL : 0 < L) (c : K)
+    (p1 p2 : SmoothPair1D K L) (hf : p1.f c = p2.f c) (hg : p1.g c = p2.g c)
+    {x : K} (hx : c ≤ x) :
+    (glueSmoothPair hL c p1 p2 hf hg).f x = p2.f x ∧
+    (glueSmoothPair hL c p1 p2 hf hg).g x = p2.g x := by
+  unfold glueSmoothPair
+  dsimp only
+  by_cases hxc : x ≤ c
+  · have heq : x = c := OrderedField.le_antisymm hxc hx
+    subst heq
+    simp only [hxc, ↓reduceIte, hf, hg, and_self]
+  · simp only [hxc, ↓reduceIte, and_self]
+
+/-- Inductive partial sawtooth spline state: globally `C^{1,1}_L` on `K`, nonnegative on `(-∞, c_r]`,
+    identically `0` on `(-∞, p0]`, and attaining exact sawtooth peak values at every knot
+    `c_j = p0 + (2 j + 1) h` (`j ≤ r`). -/
+private structure SawtoothState (K : Type u) [OrderedField K] (L m p0 : K) (r : Nat) where
+  pair : SmoothPair1D K L
+  nonneg_left : ∀ x : K, x ≤ p0 + ofNat K (2 * r + 1) * (m / L) → 0 ≤ pair.f x
+  zero_tail : ∀ x : K, x ≤ p0 → pair.f x = 0 ∧ pair.g x = 0
+  knot_vals : ∀ j : Nat, j ≤ r →
+    pair.f (p0 + ofNat K (2 * j + 1) * (m / L)) =
+      ofNat K j * ((m * m) / L) + (m * m) / (ofNat K 2 * L) ∧
+    pair.g (p0 + ofNat K (2 * j + 1) * (m / L)) = m
+
+private noncomputable def buildSawtoothState {L m : K} (hL : 0 < L) (hm : 0 < m) (p0 : K) :
+    (r : Nat) → SawtoothState K L m p0 r
+  | 0 => by
+    have h2pos : (0 : K) < ofNat K 2 := ofNat_pos (by omega)
+    have h2ne : ofNat K 2 ≠ 0 := ne_of_gt h2pos
+    have hLne : L ≠ 0 := ne_of_gt hL
+    let h := m / L
+    have hh_pos : 0 < h := div_pos hm hL
+    have h0le : kabs (0 : K) ≤ L := by rw [kabs_eq_self (OrderedField.le_refl 0)]; exact le_of_lt hL
+    have hLle : kabs L ≤ L := by rw [kabs_eq_self (le_of_lt hL)]; exact OrderedField.le_refl L
+    let p_flat := quadSmoothPair hL p0 0 0 0 h0le
+    let p_ramp := quadSmoothPair hL p0 0 0 L hLle
+    have hf0 : p_flat.f p0 = p_ramp.f p0 := by
+      show 0 + 0 * (p0 - p0) + (0 / ofNat K 2) * ((p0 - p0) * (p0 - p0)) =
+           0 + 0 * (p0 - p0) + (L / ofNat K 2) * ((p0 - p0) * (p0 - p0))
+      simp only [sub_self, mul_zero]
+    have hg0 : p_flat.g p0 = p_ramp.g p0 := by
+      show 0 + 0 * (p0 - p0) = 0 + L * (p0 - p0)
+      simp only [sub_self, mul_zero]
+    let p := glueSmoothPair hL p0 p_flat p_ramp hf0 hg0
+    exact {
+      pair := p
+      nonneg_left := fun x _ => by
+        cases OrderedField.le_total x p0 with
+        | inl hx =>
+          rw [(glueSmoothPair_left hL p0 p_flat p_ramp hf0 hg0 hx).1]
+          show 0 ≤ 0 + 0 * (x - p0) + (0 / ofNat K 2) * ((x - p0) * (x - p0))
+          have h0d : (0 : K) / ofNat K 2 = 0 := by
+            apply mul_right_cancel h2ne; rw [div_mul_cancel _ h2ne, zero_mul]
+          rw [zero_mul, h0d, zero_mul, add_zero, add_zero]; exact OrderedField.le_refl 0
+        | inr hx =>
+          rw [(glueSmoothPair_right hL p0 p_flat p_ramp hf0 hg0 hx).1]
+          show 0 ≤ 0 + 0 * (x - p0) + (L / ofNat K 2) * ((x - p0) * (x - p0))
+          rw [zero_mul, add_zero, OrderedField.zero_add]
+          exact OrderedField.mul_nonneg (div_nonneg (le_of_lt hL) h2pos) (sq_nonneg _)
+      zero_tail := fun x hx => by
+        have hgl := glueSmoothPair_left hL p0 p_flat p_ramp hf0 hg0 hx
+        rw [hgl.1, hgl.2]
+        have h0d : (0 : K) / ofNat K 2 = 0 := by
+          apply mul_right_cancel h2ne; rw [div_mul_cancel _ h2ne, zero_mul]
+        exact ⟨by show 0 + 0 * (x - p0) + (0 / ofNat K 2) * ((x - p0) * (x - p0)) = 0
+                  rw [zero_mul, h0d, zero_mul, add_zero, add_zero],
+               by show 0 + 0 * (x - p0) = 0
+                  rw [zero_mul, add_zero]⟩
+      knot_vals := fun j hj => by
+        have hj0 : j = 0 := by omega
+        subst hj0
+        have hp_le : p0 ≤ p0 + ofNat K (2 * 0 + 1) * h := by
+          simp only [Nat.mul_zero, Nat.zero_add, ofNat_one, OrderedField.one_mul]
+          have := OrderedField.add_le_add_left (le_of_lt hh_pos) p0
+          rwa [add_zero] at this
+        have hgl := glueSmoothPair_right hL p0 p_flat p_ramp hf0 hg0 hp_le
+        rw [hgl.1, hgl.2]
+        have hsub : p0 + ofNat K (2 * 0 + 1) * h - p0 = h := by
+          simp only [Nat.mul_zero, Nat.zero_add, ofNat_one, OrderedField.one_mul, OrderedField.sub_eq_add_neg]
+          have hre : p0 + h + -p0 = h + (p0 + -p0) := by ac_rfl
+          rw [hre, OrderedField.add_neg_cancel, add_zero]
+        constructor
+        · show 0 + 0 * (p0 + ofNat K (2 * 0 + 1) * h - p0) +
+               (L / ofNat K 2) * ((p0 + ofNat K (2 * 0 + 1) * h - p0) * (p0 + ofNat K (2 * 0 + 1) * h - p0)) =
+               ofNat K 0 * (m * m / L) + m * m / (ofNat K 2 * L)
+          rw [hsub, zero_mul, add_zero, OrderedField.zero_add, ofNat_zero, zero_mul, OrderedField.zero_add]
+          apply mul_right_cancel (ne_of_gt (OrderedField.mul_pos h2pos hL))
+          rw [div_mul_cancel _ (ne_of_gt (OrderedField.mul_pos h2pos hL))]
+          dsimp only [h]
+          have hre : L / ofNat K 2 * (m / L * (m / L)) * (ofNat K 2 * L) =
+                     (L / ofNat K 2 * ofNat K 2) * (m / L * (m / L * L)) := by ac_rfl
+          rw [hre, div_mul_cancel _ h2ne, div_mul_cancel _ hLne]
+          have hre2 : L * (m / L * m) = (m / L * L) * m := by ac_rfl
+          rw [hre2, div_mul_cancel _ hLne]
+        · show 0 + L * (p0 + ofNat K (2 * 0 + 1) * h - p0) = m
+          rw [hsub, OrderedField.zero_add]
+          exact mul_div_cancel _ hLne
+    }
+  | r + 1 => by
+    have h2pos : (0 : K) < ofNat K 2 := ofNat_pos (by omega)
+    have h2ne : ofNat K 2 ≠ 0 := ne_of_gt h2pos
+    have hLne : L ≠ 0 := ne_of_gt hL
+    have h2L_pos : 0 < ofNat K 2 * L := OrderedField.mul_pos h2pos hL
+    have h2Lne : ofNat K 2 * L ≠ 0 := ne_of_gt h2L_pos
+    let h := m / L
+    have hh_pos : 0 < h := div_pos hm hL
+    let prev := buildSawtoothState hL hm p0 r
+    let cr := p0 + ofNat K (2 * r + 1) * h
+    let br := cr + h
+    let cr1 := p0 + ofNat K (2 * (r + 1) + 1) * h
+    have hcr1_eq : cr1 = br + h := by
+      dsimp only [cr1, br, cr]
+      have hnat : 2 * (r + 1) + 1 = (2 * r + 1) + 1 + 1 := by omega
+      rw [hnat, ofNat_add, ofNat_add, ofNat_one, right_distrib, right_distrib, OrderedField.one_mul]
+      ac_rfl
+    have hcr_le_br : cr ≤ br := by
+      have := OrderedField.add_le_add_left (le_of_lt hh_pos) cr; rwa [add_zero] at this
+    have hbr_le_cr1 : br ≤ cr1 := by
+      rw [hcr1_eq]
+      have := OrderedField.add_le_add_left (le_of_lt hh_pos) br; rwa [add_zero] at this
+    have hp0_le_cr : p0 ≤ cr := by
+      dsimp only [cr]
+      have hnn : 0 ≤ ofNat K (2 * r + 1) * h := OrderedField.mul_nonneg (ofNat_nonneg _) (le_of_lt hh_pos)
+      have := OrderedField.add_le_add_left hnn p0; rwa [add_zero] at this
+    let Fr := ofNat K r * ((m * m) / L) + (m * m) / (ofNat K 2 * L)
+    let Fb := Fr + (m * m) / (ofNat K 2 * L)
+    have hFr_nn : 0 ≤ Fr := add_nonneg (OrderedField.mul_nonneg (ofNat_nonneg _) (div_nonneg (sq_nonneg m) hL))
+                                       (div_nonneg (sq_nonneg m) h2L_pos)
+    have hFb_nn : 0 ≤ Fb := add_nonneg hFr_nn (div_nonneg (sq_nonneg m) h2L_pos)
+    have hprev_cr := prev.knot_vals r (Nat.le_refl r)
+    have hnegL_le : kabs (-L) ≤ L := by rw [kabs_neg, kabs_eq_self (le_of_lt hL)]; exact OrderedField.le_refl L
+    have hposL_le : kabs L ≤ L := by rw [kabs_eq_self (le_of_lt hL)]; exact OrderedField.le_refl L
+    let p_down := quadSmoothPair hL cr Fr m (-L) hnegL_le
+    let p_up := quadSmoothPair hL br Fb 0 L hposL_le
+    have hf_cr : prev.pair.f cr = p_down.f cr := by
+      rw [hprev_cr.1]
+      show Fr = Fr + m * (cr - cr) + (-L / ofNat K 2) * ((cr - cr) * (cr - cr))
+      simp only [sub_self, mul_zero, add_zero]
+    have hg_cr : prev.pair.g cr = p_down.g cr := by
+      rw [hprev_cr.2]
+      show m = m + (-L) * (cr - cr)
+      simp only [sub_self, mul_zero, add_zero]
+    let mid_pair := glueSmoothPair hL cr prev.pair p_down hf_cr hg_cr
+    have hLh_eq : L * h = m := mul_div_cancel _ hLne
+    have hLh2_eq : (L / ofNat K 2) * (h * h) = (m * m) / (ofNat K 2 * L) := by
+      apply mul_right_cancel h2Lne
+      rw [div_mul_cancel _ h2Lne]
+      dsimp only [h]
+      have hre : L / ofNat K 2 * (m / L * (m / L)) * (ofNat K 2 * L) =
+                 (L / ofNat K 2 * ofNat K 2) * (m / L * (m / L * L)) := by ac_rfl
+      rw [hre, div_mul_cancel _ h2ne, div_mul_cancel _ hLne]
+      have hre2 : L * (m / L * m) = (m / L * L) * m := by ac_rfl
+      rw [hre2, div_mul_cancel _ hLne]
+    have hmh_eq : m * h = (m * m) / L := by
+      dsimp only [h]
+      apply mul_right_cancel hLne
+      rw [div_mul_cancel _ hLne, OrderedField.mul_assoc, div_mul_cancel _ hLne]
+    have hf_br : mid_pair.f br = p_up.f br := by
+      rw [(glueSmoothPair_right hL cr prev.pair p_down hf_cr hg_cr hcr_le_br).1]
+      have hsub : br - cr = h := by
+        dsimp only [br]; simp only [OrderedField.sub_eq_add_neg]
+        have hre : cr + h + -cr = h + (cr + -cr) := by ac_rfl
+        rw [hre, OrderedField.add_neg_cancel, add_zero]
+      show Fr + m * (br - cr) + (-L / ofNat K 2) * ((br - cr) * (br - cr)) =
+           Fb + 0 * (br - br) + (L / ofNat K 2) * ((br - br) * (br - br))
+      rw [hsub, sub_self, mul_zero, mul_zero, add_zero, add_zero, ← neg_div _ h2ne, neg_mul, hmh_eq, hLh2_eq]
+      dsimp only [Fb]
+      have hhalf : (m * m) / L - (m * m) / (ofNat K 2 * L) = (m * m) / (ofNat K 2 * L) := by
+        apply mul_right_cancel h2Lne
+        rw [right_distrib_sub, div_mul_cancel _ h2Lne]
+        have h1 : (m * m) / L * (ofNat K 2 * L) = ofNat K 2 * (m * m) := by
+          have hre : (m * m) / L * (ofNat K 2 * L) = ofNat K 2 * ((m * m) / L * L) := by ac_rfl
+          rw [hre, div_mul_cancel _ hLne]
+        rw [h1]
         have h2def : ofNat K 2 = 1 + 1 := by simp only [ofNat, OrderedField.zero_add]
-        rw [h2def, right_distrib, OrderedField.one_mul]
-      rw [hLeta]
-      by_cases hk1 : k + 1 ≤ T
-      · have hk : k ≤ T := by omega
-        simp only [hk, hk1, ↓reduceIte, sub_self, kabs_eq_self (OrderedField.le_refl 0)]
-        exact le_of_lt (add_pos hm hm)
-      · by_cases hk : k ≤ T
-        · simp only [hk, hk1, ↓reduceIte, sub_zero, kabs_eq_self (le_of_lt hm)]
-          have h := OrderedField.add_le_add_left (le_of_lt hm) m; rwa [add_zero] at h
-        · simp only [hk, hk1, ↓reduceIte, sub_self, kabs_eq_self (OrderedField.le_refl 0)]
-          exact le_of_lt (add_pos hm hm)
-    with_lb := fun k => by
-      rw [sub_zero]
-      by_cases hk : k ≤ T
-      · simp only [hk, ↓reduceIte]
-        have hnn : 0 ≤ ofNat K (T - k) * ((m * m) / L) :=
-          OrderedField.mul_nonneg (ofNat_nonneg _) (div_nonneg (sq_nonneg m) hL)
-        have h := add_le_add_right hnn ((m * m) / (ofNat K 2 * L))
-        rwa [OrderedField.zero_add] at h
-      · simp only [hk, ↓reduceIte, mul_zero]
-        have h0div : (0 : K) / (ofNat K 2 * L) = 0 := by
-          apply mul_right_cancel (ne_of_gt h2L_pos)
-          rw [div_mul_cancel _ (ne_of_gt h2L_pos), zero_mul]
-        rw [h0div]
-        exact div_nonneg (sq_nonneg m) h2L_pos
-  }
-  refine ⟨tr, rfl, rfl, ?_, ?_⟩
-  · -- Exact f_0 - f_* = (2T + 1) m^2 / (2 L)
-    show (if 0 ≤ T then ofNat K (T - 0) * ((m * m) / L) + (m * m) / (ofNat K 2 * L)
-          else (m * m) / (ofNat K 2 * L)) - 0 = ofNat K (2 * T + 1) * (m * m) / (ofNat K 2 * L)
-    simp only [Nat.zero_le, ↓reduceIte, Nat.sub_zero, sub_zero]
+        rw [h2def, right_distrib, OrderedField.one_mul, add_sub_cancel]
+      have hre : Fr + (m * m) / L + -((m * m) / (ofNat K 2 * L)) =
+                 Fr + ((m * m) / L - (m * m) / (ofNat K 2 * L)) := by
+        rw [OrderedField.sub_eq_add_neg]; ac_rfl
+      rw [hre, hhalf]
+    have hg_br : mid_pair.g br = p_up.g br := by
+      rw [(glueSmoothPair_right hL cr prev.pair p_down hf_cr hg_cr hcr_le_br).2]
+      have hsub : br - cr = h := by
+        dsimp only [br]; simp only [OrderedField.sub_eq_add_neg]
+        have hre : cr + h + -cr = h + (cr + -cr) := by ac_rfl
+        rw [hre, OrderedField.add_neg_cancel, add_zero]
+      show m + (-L) * (br - cr) = 0 + L * (br - br)
+      rw [hsub, sub_self, mul_zero, add_zero, neg_mul, hLh_eq, OrderedField.add_neg_cancel]
+    let full_pair := glueSmoothPair hL br mid_pair p_up hf_br hg_br
+    exact {
+      pair := full_pair
+      nonneg_left := fun x hx => by
+        cases OrderedField.le_total x br with
+        | inl hx_br =>
+          rw [(glueSmoothPair_left hL br mid_pair p_up hf_br hg_br hx_br).1]
+          cases OrderedField.le_total x cr with
+          | inl hx_cr =>
+            rw [(glueSmoothPair_left hL cr prev.pair p_down hf_cr hg_cr hx_cr).1]
+            exact prev.nonneg_left x hx_cr
+          | inr hx_ge_cr =>
+            rw [(glueSmoothPair_right hL cr prev.pair p_down hf_cr hg_cr hx_ge_cr).1]
+            show 0 ≤ Fr + m * (x - cr) + (-L / ofNat K 2) * ((x - cr) * (x - cr))
+            let t := x - cr
+            have ht0 : 0 ≤ t := sub_nonneg.mpr hx_ge_cr
+            have hth : t ≤ h := by
+              have hle := add_le_add_right hx_br (-cr)
+              have h1 : br + -cr = h := by
+                dsimp only [br]
+                have hre : cr + h + -cr = h + (cr + -cr) := by ac_rfl
+                rw [hre, OrderedField.add_neg_cancel, add_zero]
+              rw [h1] at hle
+              show x - cr ≤ h
+              rwa [OrderedField.sub_eq_add_neg]
+            have hquad_nn : 0 ≤ m * t + (-L / ofNat K 2) * (t * t) := by
+              have hfac : m * t + (-L / ofNat K 2) * (t * t) = t * (m - (L / ofNat K 2) * t) := by
+                rw [left_distrib_sub t m ((L / ofNat K 2) * t), ← neg_div _ h2ne, neg_mul]
+                rw [OrderedField.sub_eq_add_neg]; ac_rfl
+              rw [hfac]
+              have hLt : (L / ofNat K 2) * t ≤ m := by
+                have h1 := mul_le_mul_of_nonneg_left hth (div_nonneg (le_of_lt hL) h2pos)
+                have h2 : (L / ofNat K 2) * h ≤ m := by
+                  have heq : (L / ofNat K 2) * h = m / ofNat K 2 := by
+                    apply mul_right_cancel h2ne
+                    rw [div_mul_cancel _ h2ne]
+                    have hre : L / ofNat K 2 * h * ofNat K 2 = (L / ofNat K 2 * ofNat K 2) * h := by ac_rfl
+                    rw [hre, div_mul_cancel _ h2ne, hLh_eq]
+                  rw [heq]
+                  have hhalf_le : m / ofNat K 2 ≤ m := by
+                    have h1m : m ≤ ofNat K 2 * m := by
+                      have h2def : ofNat K 2 = 1 + 1 := by simp only [ofNat, OrderedField.zero_add]
+                      rw [h2def, right_distrib, OrderedField.one_mul]
+                      have := OrderedField.add_le_add_left (le_of_lt hm) m; rwa [add_zero] at this
+                    have hd := div_le_div_of_nonneg_right h1m h2pos
+                    have hc : ofNat K 2 * m / ofNat K 2 = m := by
+                      apply mul_right_cancel h2ne; rw [div_mul_cancel _ h2ne, OrderedField.mul_comm]
+                    rwa [hc] at hd
+                  exact hhalf_le
+                exact OrderedField.le_trans h1 h2
+              exact OrderedField.mul_nonneg ht0 (sub_nonneg.mpr hLt)
+            have hre : Fr + m * t + (-L / ofNat K 2) * (t * t) = Fr + (m * t + (-L / ofNat K 2) * (t * t)) := by ac_rfl
+            rw [hre]
+            exact add_nonneg hFr_nn hquad_nn
+        | inr hx_ge_br =>
+          rw [(glueSmoothPair_right hL br mid_pair p_up hf_br hg_br hx_ge_br).1]
+          show 0 ≤ Fb + 0 * (x - br) + (L / ofNat K 2) * ((x - br) * (x - br))
+          rw [zero_mul, add_zero]
+          exact add_nonneg hFb_nn (OrderedField.mul_nonneg (div_nonneg (le_of_lt hL) h2pos) (sq_nonneg _))
+      zero_tail := fun x hx => by
+        have hx_cr : x ≤ cr := OrderedField.le_trans hx hp0_le_cr
+        have hx_br : x ≤ br := OrderedField.le_trans hx_cr hcr_le_br
+        have h1 := glueSmoothPair_left hL br mid_pair p_up hf_br hg_br hx_br
+        have h2 := glueSmoothPair_left hL cr prev.pair p_down hf_cr hg_cr hx_cr
+        rw [h1.1, h1.2, h2.1, h2.2]
+        exact prev.zero_tail x hx
+      knot_vals := fun j hj => by
+        by_cases hjr : j ≤ r
+        · have hxj_le_cr : p0 + ofNat K (2 * j + 1) * h ≤ cr := by
+            dsimp only [cr]
+            have hnat : 2 * j + 1 ≤ 2 * r + 1 := by omega
+            have hcoef : ofNat K (2 * j + 1) ≤ ofNat K (2 * r + 1) := by
+              have hk : 2 * r + 1 = (2 * j + 1) + (2 * (r - j)) := by omega
+              have hle := OrderedField.add_le_add_left (ofNat_nonneg (K := K) (2 * (r - j))) (ofNat K (2 * j + 1))
+              rw [add_zero, ← ofNat_add, ← hk] at hle
+              exact hle
+            exact OrderedField.add_le_add_left (mul_le_mul_of_nonneg_right hcoef (le_of_lt hh_pos)) p0
+          have hxj_le_br : p0 + ofNat K (2 * j + 1) * h ≤ br := OrderedField.le_trans hxj_le_cr hcr_le_br
+          have h1 := glueSmoothPair_left hL br mid_pair p_up hf_br hg_br hxj_le_br
+          have h2 := glueSmoothPair_left hL cr prev.pair p_down hf_cr hg_cr hxj_le_cr
+          rw [h1.1, h1.2, h2.1, h2.2]
+          exact prev.knot_vals j hjr
+        · have hj_eq : j = r + 1 := by omega
+          subst hj_eq
+          have h1 := glueSmoothPair_right hL br mid_pair p_up hf_br hg_br hbr_le_cr1
+          rw [h1.1, h1.2]
+          have hsub : cr1 - br = h := by
+            rw [hcr1_eq]; simp only [OrderedField.sub_eq_add_neg]
+            have hre : br + h + -br = h + (br + -br) := by ac_rfl
+            rw [hre, OrderedField.add_neg_cancel, add_zero]
+          constructor
+          · show Fb + 0 * (cr1 - br) + (L / ofNat K 2) * ((cr1 - br) * (cr1 - br)) =
+                 ofNat K (r + 1) * (m * m / L) + m * m / (ofNat K 2 * L)
+            rw [hsub, zero_mul, add_zero, hLh2_eq]
+            dsimp only [Fb, Fr]
+            have htwo_half : (m * m) / (ofNat K 2 * L) + (m * m) / (ofNat K 2 * L) = (m * m) / L := by
+              apply mul_right_cancel h2Lne
+              rw [right_distrib, div_mul_cancel _ h2Lne]
+              have hR : (m * m) / L * (ofNat K 2 * L) = ofNat K 2 * (m * m) := by
+                have hre : (m * m) / L * (ofNat K 2 * L) = ofNat K 2 * ((m * m) / L * L) := by ac_rfl
+                rw [hre, div_mul_cancel _ hLne]
+              rw [hR]
+              have h2def : ofNat K 2 = 1 + 1 := by simp only [ofNat, OrderedField.zero_add]
+              rw [h2def, right_distrib, OrderedField.one_mul]
+            rw [ofNat_add, ofNat_one, right_distrib, OrderedField.one_mul]
+            have hre : ofNat K r * (m * m / L) + m * m / (ofNat K 2 * L) + m * m / (ofNat K 2 * L) +
+                       m * m / (ofNat K 2 * L) =
+                       ofNat K r * (m * m / L) + (m * m / (ofNat K 2 * L) + m * m / (ofNat K 2 * L)) +
+                       m * m / (ofNat K 2 * L) := by ac_rfl
+            rw [hre, htwo_half]
+          · show 0 + L * (cr1 - br) = m
+            rw [hsub, OrderedField.zero_add, hLh_eq]
+    }
+
+/-- **True Global `C^{1,1}_L` Real-Function Zero-Gap Lower Bound (ALL `T ≥ 0`!):**
+    For EVERY horizon `T : Nat`, EVERY `L > 0`, and EVERY `m > 0` in ANY `OrderedField K`,
+    constructs an **EXPLICIT GLOBAL `C^{1,1}_L` FUNCTION** `fn : SmoothFunction1D K` (via finite
+    piecewise-quadratic gluing) with:
+    1. `fn.L = L` and global infimum `fn.f_star = 0` **EXACTLY ATTAINED** (`∃ x_*, fn.f x_* = 0`,
+       `∀ x, 0 ≤ fn.f x`),
+    2. Global `L`-Lipschitz derivative `fn.g` and global two-sided quadratic Taylor differentiability
+       `∀ x y, |fn.f y - fn.f x - fn.g x * (y - x)| ≤ (L / 2) (y - x)^2` (hence satisfying the FULL
+       Taylor–Hendrickx–Glineur `F_{-L, L}` inequality WITH `+(g(x) - g(y))^2 / (4 L)` for ALL pairs!),
+    3. An exact constant-stepsize SignGD trajectory `x_k = -k * (2 m / L)` on `fn` with:
+       - `fn.f (x 0) - fn.f_star = (2 T + 1) m^2 / (2 L)` (EXACT!),
+       - `∀ k ≤ T, |fn.g (x k)| = m` (EXACT ZERO DUALITY GAP ON REAL `C^{1,1}_L` FUNCTIONS!),
+       - `∀ k > T, fn.f (x k) = 0 ∧ fn.g (x k) = 0` (so at `k = T → T + 1`, `f_T - f_{T+1} = m^2 / (2 L) ≥ m^2 / (4 L)`). -/
+theorem smooth1d_signgd_zero_gap_real_function_lower (T : Nat) {L m : K} (hL : 0 < L) (hm : 0 < m) :
+    ∃ (fn : SmoothFunction1D K) (x u : Nat → K),
+      fn.L = L ∧
+      fn.f_star = 0 ∧
+      (∃ x_star : K, fn.f x_star = 0) ∧
+      (∀ k : Nat, x (k + 1) = x k - (ofNat K 2 * m / L) * u k) ∧
+      (∀ k : Nat, u k * u k = 1 ∧ fn.g (x k) * u k = kabs (fn.g (x k))) ∧
+      fn.f (x 0) - fn.f_star = ofNat K (2 * T + 1) * (m * m) / (ofNat K 2 * L) ∧
+      (∀ k : Nat, k ≤ T → kabs (fn.g (x k)) = m) ∧
+      (∀ k : Nat, T < k → fn.f (x k) = 0 ∧ fn.g (x k) = 0) := by
+  have h2pos : (0 : K) < ofNat K 2 := ofNat_pos (by omega)
+  have h2L_pos : 0 < ofNat K 2 * L := OrderedField.mul_pos h2pos hL
+  have hLne : L ≠ 0 := ne_of_gt hL
+  let h := m / L
+  have hh_pos : 0 < h := div_pos hm hL
+  let eta := ofNat K 2 * m / L
+  have heta_eq : eta = ofNat K 2 * h := by
+    dsimp only [eta, h]
+    apply mul_right_cancel hLne
+    rw [div_mul_cancel _ hLne, OrderedField.mul_assoc, div_mul_cancel _ hLne]
+  let p0 := -(ofNat K (2 * T + 1) * h)
+  have hp0_neg : p0 ≤ 0 := by
+    dsimp only [p0]
+    have hnn : 0 ≤ ofNat K (2 * T + 1) * h := OrderedField.mul_nonneg (ofNat_nonneg _) (le_of_lt hh_pos)
+    have hneg := neg_le_neg hnn; rwa [neg_zero] at hneg
+  let st := buildSawtoothState hL hm p0 T
+  have hcT_zero : p0 + ofNat K (2 * T + 1) * h = 0 := neg_add_cancel _
+  let FT := ofNat K T * ((m * m) / L) + (m * m) / (ofNat K 2 * L)
+  have hFT_eq : FT = ofNat K (2 * T + 1) * (m * m) / (ofNat K 2 * L) := by
+    dsimp only [FT]
     apply mul_right_cancel (ne_of_gt h2L_pos)
     rw [right_distrib, div_mul_cancel _ (ne_of_gt h2L_pos), div_mul_cancel _ (ne_of_gt h2L_pos)]
     have hre : ofNat K T * ((m * m) / L) * (ofNat K 2 * L) = ofNat K (2 * T) * (m * m) := by
       rw [ofNat_mul]
       have h1 : ofNat K T * ((m * m) / L) * (ofNat K 2 * L) =
                 (ofNat K 2 * ofNat K T) * (((m * m) / L) * L) := by ac_rfl
-      rw [h1, div_mul_cancel _ hL_ne]
+      rw [h1, div_mul_cancel _ hLne]
     rw [hre, ofNat_add, ofNat_one, right_distrib, OrderedField.one_mul]
-  · intro k hk
-    show kabs (if k ≤ T then m else 0) = m
-    simp only [hk, ↓reduceIte, kabs_eq_self (le_of_lt hm)]
+  have hFT_nn : 0 ≤ FT := add_nonneg (OrderedField.mul_nonneg (ofNat_nonneg _) (div_nonneg (sq_nonneg m) hL))
+                                     (div_nonneg (sq_nonneg m) h2L_pos)
+  have hst0 := st.knot_vals T (Nat.le_refl T)
+  rw [hcT_zero] at hst0
+  have h0le : kabs (0 : K) ≤ L := by rw [kabs_eq_self (OrderedField.le_refl 0)]; exact le_of_lt hL
+  let p_ray := quadSmoothPair hL 0 FT m 0 h0le
+  have hf_zero : st.pair.f 0 = p_ray.f 0 := by
+    rw [hst0.1]
+    show FT = FT + m * (0 - 0) + (0 / ofNat K 2) * ((0 - 0) * (0 - 0))
+    simp only [sub_self, mul_zero, add_zero]
+  have hg_zero : st.pair.g 0 = p_ray.g 0 := by
+    rw [hst0.2]
+    show m = m + 0 * (0 - 0)
+    simp only [sub_self, mul_zero, add_zero]
+  let glued := glueSmoothPair hL 0 st.pair p_ray hf_zero hg_zero
+  let fn : SmoothFunction1D K := {
+    L := L
+    L_pos := hL
+    f := glued.f
+    g := glued.g
+    f_star := 0
+    lower_bound := fun y => by
+      cases OrderedField.le_total y 0 with
+      | inl hy =>
+        rw [(glueSmoothPair_left hL 0 st.pair p_ray hf_zero hg_zero hy).1]
+        have hy' : y ≤ p0 + ofNat K (2 * T + 1) * h := by rwa [hcT_zero]
+        exact st.nonneg_left y hy'
+      | inr hy =>
+        rw [(glueSmoothPair_right hL 0 st.pair p_ray hf_zero hg_zero hy).1]
+        show 0 ≤ FT + m * (y - 0) + (0 / ofNat K 2) * ((y - 0) * (y - 0))
+        have h0d : (0 : K) / ofNat K 2 = 0 := by
+          apply mul_right_cancel (ne_of_gt h2pos); rw [div_mul_cancel _ (ne_of_gt h2pos), zero_mul]
+        rw [sub_zero, h0d, zero_mul, add_zero]
+        exact add_nonneg hFT_nn (OrderedField.mul_nonneg (le_of_lt hm) hy)
+    grad_lip := glued.grad_lip
+    taylor_smooth := glued.taylor_smooth
+  }
+  let x : Nat → K := fun k => -(ofNat K k * eta)
+  let u : Nat → K := fun _ => 1
+  -- Helper: for k ≤ T, x k = p0 + (2*(T - k) + 1) * h ≤ 0
+  have hxk_knot : ∀ k : Nat, k ≤ T → x k = p0 + ofNat K (2 * (T - k) + 1) * h := by
+    intro k hk
+    dsimp only [x, p0]
+    rw [heta_eq]
+    have hnat : 2 * T + 1 = (2 * (T - k) + 1) + 2 * k := by omega
+    rw [hnat, ofNat_add, right_distrib, neg_add]
+    have hre1 : ofNat K k * (ofNat K 2 * h) = ofNat K (2 * k) * h := by
+      rw [ofNat_mul]; ac_rfl
+    rw [hre1]
+    have hre2 : -(ofNat K (2 * (T - k) + 1) * h) + -(ofNat K (2 * k) * h) + ofNat K (2 * (T - k) + 1) * h =
+                -(ofNat K (2 * k) * h) + (-(ofNat K (2 * (T - k) + 1) * h) + ofNat K (2 * (T - k) + 1) * h) := by ac_rfl
+    rw [hre2, neg_add_cancel, add_zero]
+  have hxk_nonpos : ∀ k : Nat, x k ≤ 0 := fun k => by
+    dsimp only [x]
+    have hnn : 0 ≤ ofNat K k * eta :=
+      OrderedField.mul_nonneg (ofNat_nonneg _) (div_nonneg (le_of_lt (OrderedField.mul_pos h2pos hm)) hL)
+    have hneg := neg_le_neg hnn; rwa [neg_zero] at hneg
+  have hxk_tail : ∀ k : Nat, T < k → x k ≤ p0 := by
+    intro k hk
+    dsimp only [x, p0]
+    rw [heta_eq]
+    have hre1 : ofNat K k * (ofNat K 2 * h) = ofNat K (2 * k) * h := by rw [ofNat_mul]; ac_rfl
+    rw [hre1]
+    apply neg_le_neg
+    have hcoef : ofNat K (2 * T + 1) ≤ ofNat K (2 * k) := by
+      have hnat : 2 * k = (2 * T + 1) + (2 * k - (2 * T + 1)) := by omega
+      have hle := OrderedField.add_le_add_left (ofNat_nonneg (K := K) (2 * k - (2 * T + 1))) (ofNat K (2 * T + 1))
+      rw [add_zero, ← ofNat_add, ← hnat] at hle
+      exact hle
+    exact mul_le_mul_of_nonneg_right hcoef (le_of_lt hh_pos)
+  refine ⟨fn, x, u, rfl, rfl, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  · -- Attained global minimum at x_star = p0
+    refine ⟨p0, ?_⟩
+    show glued.f p0 = 0
+    rw [(glueSmoothPair_left hL 0 st.pair p_ray hf_zero hg_zero hp0_neg).1]
+    exact (st.zero_tail p0 (OrderedField.le_refl p0)).1
+  · -- Exact step equation
+    intro k
+    show -(ofNat K (k + 1) * eta) = -(ofNat K k * eta) - eta * 1
+    rw [mul_one, ofNat_add, ofNat_one, right_distrib, OrderedField.one_mul, neg_add, OrderedField.sub_eq_add_neg]
+  · -- Exact sign_unit
+    intro k
+    refine ⟨OrderedField.one_mul 1, ?_⟩
+    dsimp only [u]
+    rw [mul_one]
+    have hgl := (glueSmoothPair_left hL 0 st.pair p_ray hf_zero hg_zero (hxk_nonpos k)).2
+    show glued.g (x k) = kabs (glued.g (x k))
+    rw [hgl]
+    by_cases hk : k ≤ T
+    · rw [hxk_knot k hk, (st.knot_vals (T - k) (by omega)).2, kabs_eq_self (le_of_lt hm)]
+    · have hlt : T < k := by omega
+      rw [(st.zero_tail (x k) (hxk_tail k hlt)).2, kabs_eq_self (OrderedField.le_refl 0)]
+  · -- Exact f(x 0) - f_* = (2 T + 1) m^2 / (2 L)
+    show glued.f (x 0) - 0 = ofNat K (2 * T + 1) * (m * m) / (ofNat K 2 * L)
+    have hx0 : x 0 = 0 := by dsimp only [x]; rw [ofNat_zero, zero_mul, neg_zero]
+    rw [sub_zero, hx0, (glueSmoothPair_left hL 0 st.pair p_ray hf_zero hg_zero (OrderedField.le_refl 0)).1,
+        hst0.1]
+    exact hFT_eq
+  · -- Exact |g(x k)| = m for all k ≤ T
+    intro k hk
+    show kabs (glued.g (x k)) = m
+    rw [(glueSmoothPair_left hL 0 st.pair p_ray hf_zero hg_zero (hxk_nonpos k)).2,
+        hxk_knot k hk, (st.knot_vals (T - k) (by omega)).2, kabs_eq_self (le_of_lt hm)]
+  · -- Exact flat zero tail for all k > T (so f_T - f_{T+1} = m^2 / (2 L) ≥ m^2 / (4 L)!)
+    intro k hk
+    have hgl := glueSmoothPair_left hL 0 st.pair p_ray hf_zero hg_zero (hxk_nonpos k)
+    show glued.f (x k) = 0 ∧ glued.g (x k) = 0
+    rw [hgl.1, hgl.2]
+    exact st.zero_tail (x k) (hxk_tail k hk)
+
+/-- **Matching Zero-Gap Sawtooth Lower-Bound Witness (`ExactSignGD1D` Corollary for ALL `T ≥ 0`):**
+    Immediate corollary of `smooth1d_signgd_zero_gap_real_function_lower` via `SmoothFunction1D.toExactSignGD1D`:
+    constructs an `ExactSignGD1D K` trajectory realized by a genuine global `C^{1,1}_L` function
+    (satisfying the FULL Taylor–Hendrickx–Glineur `+(g_k - g_{k+1})^2 / (4 L)` inequality!) with
+    `η = 2 m / L`, `f_0 - f_* = (2 T + 1) m^2 / (2 L)`, and `|g_k| = m` for all `k ≤ T`. -/
+theorem oned_signgd_zero_gap_sawtooth_lower (T : Nat) {L m : K} (hL : 0 < L) (hm : 0 < m) :
+    ∃ tr : ExactSignGD1D K,
+      tr.L = L ∧
+      tr.eta = ofNat K 2 * m / L ∧
+      tr.f 0 - tr.f_star = ofNat K (2 * T + 1) * (m * m) / (ofNat K 2 * L) ∧
+      (∀ k : Nat, k ≤ T → kabs (tr.g k) = m) := by
+  obtain ⟨fn, x, u, hL_eq, _, _, hstep, hsign, hDelta, hg_eq, _⟩ :=
+    smooth1d_signgd_zero_gap_real_function_lower (K := K) T hL hm
+  have heta_pos : 0 < ofNat K 2 * m / L :=
+    div_pos (OrderedField.mul_pos (ofNat_pos (by omega)) hm) hL
+  let tr := fn.toExactSignGD1D (ofNat K 2 * m / L) heta_pos x u hstep hsign
+  exact ⟨tr, hL_eq, rfl, hDelta, hg_eq⟩
 
 end OneDZeroGapPEP
 

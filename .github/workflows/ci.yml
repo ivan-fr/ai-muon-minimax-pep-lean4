@@ -1,4 +1,4 @@
-name: Pure-Kernel Muon BF16 & PEP Verification (v1.2.0)
+name: Pure-Kernel Muon BF16 & PEP Verification (v1.3.0)
 
 on:
   push:
@@ -14,7 +14,7 @@ jobs:
         run: |
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> $GITHUB_PATH
-      - name: Build MuonCert & Audit 157/157 Public Theorems
+      - name: Build MuonCert & Audit 168/168 Public Theorems
         working-directory: lean
         run: |
           lake build MuonCert MuonCert.Audit
@@ -28,8 +28,8 @@ jobs:
               for a in [x.strip() for x in axs.split(",") if x.strip()]:
                   if a not in allowed:
                       bad.append((name, a))
-          print(f"AXIOM AUDIT: {len(entries)}/157 theorems verified, forbidden={len(bad)}")
-          assert len(entries) == 157, f"Expected 157 theorems, got {len(entries)}"
+          print(f"AXIOM AUDIT: {len(entries)}/168 theorems verified, forbidden={len(bad)}")
+          assert len(entries) == 168, f"Expected 168 theorems, got {len(entries)}"
           assert len(bad) == 0, f"Forbidden axioms: {bad}"
           '
 
@@ -41,9 +41,9 @@ jobs:
         run: |
           python3 verifiers/python/verify_muon_certs.py --ast-zero-float --check-paper
           python3 verifiers/python/test_negative_tamper.py
-      - name: Strict C99 -Werror Zero-Float Verifier
+      - name: Strict ISO C99 (-pedantic -Werror) Zero-Float Verifier
         run: |
-          gcc -std=c99 -O2 -Wall -Wextra -Werror verifiers/c99/verify_muon_certs.c -o /tmp/verify_muon_certs_c99
+          gcc -std=c99 -pedantic -pedantic-errors -O2 -Wall -Wextra -Werror verifiers/c99/verify_muon_certs.c -o /tmp/verify_muon_certs_c99
           /tmp/verify_muon_certs_c99
       - name: Verify SHA-256 Data Checksums
         run: |

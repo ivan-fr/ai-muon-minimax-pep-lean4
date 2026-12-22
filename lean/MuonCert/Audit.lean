@@ -1,7 +1,7 @@
 import MuonCert
 
 /-!
-# Complete Pure-Kernel Axiom Audit (`MuonCert.Audit` — 100% Coverage: 157/157 Public Theorems)
+# Complete Pure-Kernel Axiom Audit (`MuonCert.Audit` — 100% Coverage: 168/168 Public Theorems)
 
 Prints `#print axioms` for EVERY public theorem across all modules of `MuonCert`.
 All theorems must depend strictly on a subset of `{propext, Classical.choice, Quot.sound}`
@@ -43,12 +43,23 @@ All theorems must depend strictly on a subset of `{propext, Classical.choice, Qu
 #print axioms MuonCert.kabs_eq_self
 #print axioms MuonCert.kabs_eq_neg
 #print axioms MuonCert.kabs_sq
+#print axioms MuonCert.kabs_neg
+#print axioms MuonCert.le_kabs_self
+#print axioms MuonCert.neg_le_kabs_self
+#print axioms MuonCert.kabs_le_iff
+#print axioms MuonCert.kabs_add_le
+#print axioms MuonCert.kabs_mul
+#print axioms MuonCert.kabs_sub_comm
 #print axioms MuonCert.quadratic_tail_leakage_universal
 #print axioms MuonCert.svd_alignment_condition_bounded
 #print axioms MuonCert.svd_alignment_arbitrary_spectrum
 #print axioms MuonCert.inexact_muon_descent_telescope
 #print axioms MuonCert.inexact_muon_optimal_stepsize_rate
+#print axioms MuonCert.smooth1d_thg_interp
+#print axioms MuonCert.smooth1d_with_lb
 #print axioms MuonCert.oned_signgd_zero_gap_pep_upper
+#print axioms MuonCert.smooth1d_signgd_zero_gap_pep_upper
+#print axioms MuonCert.smooth1d_signgd_zero_gap_real_function_lower
 #print axioms MuonCert.oned_signgd_zero_gap_sawtooth_lower
 #print axioms MuonCert.momentum_muon_lyapunov_descent
 #print axioms MuonCert.bf16_k5_eps1e2_eta10_pep_penalty
