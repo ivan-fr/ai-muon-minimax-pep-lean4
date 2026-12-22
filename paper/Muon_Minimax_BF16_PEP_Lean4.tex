@@ -39,7 +39,7 @@
 \address{Independent Researcher}
 \email{contact@ivan-besevic.org}
 
-\date{December 22, 2026 \quad (Release v1.1.0)}
+\date{December 22, 2026 \quad (Release v1.2.0)}
 
 \subjclass[2020]{65F30, 41A50, 90C26, 68V20, 68T07}
 \keywords{Muon optimizer, Newton--Schulz iteration, IEEE-754 bfloat16, minimax polynomial approximation, Performance Estimation Problem, Lean 4 formal verification}
@@ -56,7 +56,7 @@ First, over any ordered field $K$, we give a pure-algebraic proof of global mini
 Second, we certify eight hardware-exact \bfsixteen{} dyadic multi-step schedules across $K \in \{3,4,5,6\}$, condition numbers up to $10^4$, initial spectral overshoots $\eta_0 \in [0\%,10\%]$, and adversarial per-step additive perturbations $|\xi_t| \le \rho$ (\leanid{all\_eight\_schedules\_bf16\_hardware\_exact}, \leanid{cert\_bf16\_*}), including a 5-step schedule on $[10^{-2}, 1.10]$ under $\rho = 2^{-7}$ ($2\times$ \bfsixteen{} ULP) whose output is universally enclosed in $[0.9917, 1.0084]$.
 Third, we prove two universal ray-blowup counterexamples for the exact \bfsixteen{}-rounded 5-step Polar Express schedules (\cite{Amsel2025PolarExpress}) even with zero per-step noise ($\rho = 0$): every initial singular value $x \ge 1003/1000 = 1.003$ explodes past $10^9$ for the unpadded schedule, and every $x \ge 1009/1000 = 1.009$ explodes past $10^{10}$ even with the $1.01$ safety scaling (\leanid{polar\_express\_unpadded\_bf16\_ray\_blowup}, \leanid{polar\_express\_pad101\_bf16\_ray\_blowup}).
 Fourth, we formalize nonconvex spectral-$L$-smoothness Performance Estimation Problem (PEP) descent for inexact $(c_-, c_+)$-polar Muon and EMA Momentum-Muon over arbitrary-dimension trajectories, proving the exact multiplicative polar penalty $c_+/c_-$ (certified down to $1.017\times$ for our 5-step $[10^{-2},1.10]$ schedule), and establish an exact zero-gap 1D $F_{-L,L}$ PEP bound $\min_{0 \le k \le T} |g_k| \le \sqrt{2 L \Delta_0 / (2T + 1)}$ ($\sqrt{2}\times$ sharper than the classical descent lemma) matched by an explicit witness for every $T \ge 0$ (\leanid{oned\_signgd\_zero\_gap\_pep\_upper}, \leanid{oned\_signgd\_zero\_gap\_sawtooth\_lower}).
-Separately from the formal proofs, bit-exact CPU simulations and native CUDA \bfsixteen{} Tensor-Core benchmarks on an NVIDIA RTX PRO 6000 Blackwell Workstation GPU (\leanid{sm\_120}, 95\,GB VRAM, PyTorch~2.8.0+cu129) confirm the exact $+0.9\%$ blowup threshold ($100\%$ failure of $1.01$-padded Polar Express vs.\ $0\%$ for R3 on $1024\times 1024$ matrices), measure $1.241\times$ (4-step R6) and $1.652\times$ (3-step R7) real GPU wall-clock speedups at $4096\times 4096$, achieve $38.9\times$ tighter polar accuracy under 2-step power iteration at $2048\times 2048$ (R5), and validate 85.5M-parameter GPT pretraining on \texttt{enwik8}.
+Separately from the formal proofs, bit-exact CPU simulations and native CUDA \bfsixteen{} Tensor-Core benchmarks on an NVIDIA RTX PRO 6000 Blackwell Workstation GPU (\leanid{sm\_120}, 95\,GB VRAM, PyTorch~2.8.0+cu129) confirm the exact $+0.9\%$ blowup threshold ($100\%$ failure of $1.01$-padded Polar Express vs.\ $0\%$ for R3 on $1024\times 1024$ matrices), measure $1.241\times$ (4-step R6) and $1.652\times$ (3-step R7) real GPU wall-clock speedups at $4096\times 4096$, achieve $38.9\times$ tighter polar accuracy under 2-step power iteration at $2048\times 2048$ (R5), and establish on 162.2M-parameter modern GPT-2 pretraining (\texttt{FineWeb-10B}, RoPE+QK-Norm+ReLU$^2$) that R5 with Block-4 power iteration attains the best validation loss ($5.1273$, beating spectral Keller Jordan $5.1410$, Frobenius Keller Jordan $5.2011$, and Frobenius Polar Express $5.2622$, while spectral Polar Express still blows up at step~26 even with $1.05\times$ extra padding) and 3-step R7 ($5.1654$) outperforms both 5-step Frobenius baselines.
 \end{abstract}
 
 \maketitle
@@ -107,7 +107,7 @@ Odd-quintic LBs (Thm.~\ref{thm:quintic-lb}) & Universal single-step lower bounds
 Polar Express blowups (Thm.~\ref{thm:ray-blowup}) & Exact \bfsixteen{}-rounded 5-step scalar blowups ($\ge 10^9$ for $x \ge 1.003$; $\ge 10^{10}$ for $x \ge 1.009$) & Lean 4 + Py/C99/Julia \\
 Inexact \& Momentum Muon PEP (Thms.~\ref{thm:inexact-pep}, \ref{thm:mom-pep}) & Nonconvex trajectory rates + 8 certified $c_+/c_-$ ratios over structured spectral-$L$-smooth models & Lean 4 kernel (abstract trajectory) \\
 1D $F_{-L,L}$ Zero-Gap PEP (Thm.~\ref{thm:zero-gap-1d}) & Tight bound $\sqrt{2L\Delta_0/(2T+1)}$ + explicit witness for all $T \ge 0$ (1D / rank-1 SignGD) & Lean 4 + Py/C99 \\
-$48 \times 48$ CPU \& Blackwell GPU tests (Sec.~\ref{sec:empirical}) & End-to-end \bfsixteen{} GEMM polar error ($1024^2$--$4096^2$), 2-PI, \& 85.5M GPT (\texttt{enwik8}) & Empirical NumPy / CUDA PyTorch \\
+$48 \times 48$ CPU \& Blackwell GPU tests (Sec.~\ref{sec:empirical}) & End-to-end \bfsixteen{} GEMM polar error ($1024^2$--$4096^2$), 2-PI, 85.5M \texttt{enwik8} \& 162.2M \texttt{FineWeb-10B} GPT-2 & Empirical NumPy / CUDA PyTorch \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -504,7 +504,7 @@ Ours R7 Ultra-3 (3-step) & $0\% / 0.9998$ & $0\% / 0.9998$ & $0\% / 0.9460$ & --
 
 \subsubsection{85.5M-Parameter Causal GPT Pretraining on \texttt{enwik8}}
 We pretrain a 12-layer causal GPT Transformer ($85{,}543{,}680$ parameters, $d_{\mathrm{model}}=768$, 12 heads, RMSNorm, SwiGLU, Flash SDPA, batch size 64, context length 256) in native CUDA \bfsixteen{} autocast for 500 steps ($8.2\mathrm{M}$ tokens $= 0.09$ epoch of \texttt{enwik8}'s $90\mathrm{M}$-byte training split, strictly preventing overfitting; evaluated on $5\mathrm{M}$ held-out bytes in \leanid{data/}\allowbreak\leanid{gpu\_rtx\_pro\_6000\_enwik8.json}).
-As shown in Table~\ref{tab:enwik8} and Figure~\ref{fig:blackwell}(b):
+As shown in Table~\ref{tab:enwik8}:
 \begin{itemize}
 \item Under standard Frobenius normalization ($\mathrm{lr}_{\mathrm{Muon}} = 0.02$), all Muon variants dramatically outperform AdamW ($1.5708$ nats / $2.266$\,bpb).
 Our clean schedule R1 reaches $1.2760$ nats ($1.841$\,bpb), improving on $1.01$-padded Polar Express ($1.2790$ nats / $1.845$\,bpb) at matched throughput ($\approx 169\mathrm{k}$\,tok/s); R3 leads early pretraining at steps 100 and 200 ($1.6169$) while carrying a certified $+5\%$ overshoot basin; and 4-step R6 reaches $1.2926$ nats ($1.865$\,bpb) at $175{,}373$\,tok/s ($+3.6\%$ end-to-end pretraining throughput).
@@ -533,10 +533,42 @@ Keller Jordan (Frob, 5-step) & $2.1247$ & $1.6243$ & $1.2695$ & $1.831$ & $169{,
 \end{tabular}}
 \end{table}
 
+\subsubsection{162.2M-Parameter Modern GPT-2 Pretraining on \texttt{FineWeb-10B} with QK-Norm}
+To evaluate spectral-norm Muon in a modern \texttt{modded-nanogpt} Transformer architecture, we pretrain a 12-layer, $162{,}201{,}600$-parameter GPT-2 model ($d_{\mathrm{model}}=768$, 6 heads of dimension 128, RoPE, QK-Norm, ReLU$^2$ MLP, zero-initialized residual projections, logit softcap 30, vocabulary 50{,}304, compiled with \leanid{torch.compile}) on the official \texttt{kjj0/fineweb10B-gpt2} shards ($100\mathrm{M}$ train / $100\mathrm{M}$ val tokens; 500 steps $\times 32{,}768$ tok/step $= 16.38\mathrm{M}$ tokens).
+Because single-vector power iteration can suffer transient overshoot when a layer's top singular subspace rotates abruptly (observed empirically across \leanid{gpu\_rtx\_pro\_6000\_fineweb\_warm\_pi.json}), we pair spectral normalization with lightweight warm-started Block-4 subspace iteration (4 columns: previous singular vector plus 3 random probes, 4 iterations, $1.05\times$ safety divisor) in \leanid{data/}\allowbreak\leanid{gpu\_rtx\_pro\_6000\_fineweb\_final\_showdown.json}.
+Table~\ref{tab:fineweb} and Figure~\ref{fig:blackwell}(b) confirm all three theoretical predictions end-to-end:
+\begin{itemize}
+\item \textbf{R5 achieves the lowest validation loss overall ($5.1273$ nats):} with zero blowups across all $24{,}000$ matrix updates ($500\text{ steps} \times 48\text{ layers}$), R5 leads at every checkpoint from step~200 through step~500, outperforming spectral Keller Jordan ($5.1410$ by $-0.0137$ nats), Frobenius Keller Jordan ($5.2011$ by $-0.0738$ nats), Frobenius Polar Express ($5.2622$ by $-0.1349$ nats --- surpassing Polar Express's 500-step $82.4$\,s loss already at step~400 in $77.5$\,s wall-clock time), and AdamW ($6.4221$ by $-1.2948$ nats).
+\item \textbf{Polar Express $1.01$-pad still blows up under Block-4 PI + $1.05\times$ padding:} even with an extra $1.05\times$ divisor stacked on top of its built-in $1.01$ scaling, \bfsixteen{} Polar Express hits \leanid{NS\_BLOWUP} at step~26 on layer~14 (effective overshoot $1.0488$, matching Theorem~\ref{thm:ray-blowup}); unpadded Block-4 3-PI fails even earlier at step~2 ($1.0260$).
+\item \textbf{3-step R7 ($-40\%$ Newton--Schulz GEMMs) beats both 5-step Frobenius baselines:} with zero blowups across all 500 steps, 3-step R7 reaches $5.1654$ nats ($95.7$\,s), outperforming both 5-step Frobenius Keller Jordan ($5.2011$) and 5-step Frobenius Polar Express ($5.2622$). (Narrower $+5\%$-certified schedules R3 and R6 remain stable past step~100 before encountering isolated $>1.13$ transient overshoots at steps 113 and 117, underscoring the practical value of R5/R7's wider $+10\%$ certified basins.)
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{162.2M-parameter modern GPT-2 (RoPE + QK-Norm + ReLU$^2$ + Softcap 30, \leanid{torch.compile}) on official \texttt{FineWeb-10B} ($500\text{ steps} = 16.38\mathrm{M}$ tokens, NVIDIA RTX PRO 6000 Blackwell, CUDA \bfsixteen{}).}
+\label{tab:fineweb}
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+\textbf{Optimizer (162.2M GPT-2, FineWeb-10B)} & \textbf{Val @ 100} & \textbf{Val @ 200} & \textbf{Val @ 300} & \textbf{Val @ 400} & \textbf{Val @ 500} & \textbf{Time (500 st)} \\
+\midrule
+AdamW ($\mathrm{lr}=1.5\times 10^{-3}$, eager ref.) & --- & --- & --- & --- & $6.4221$ & $158.7$\,s \\
+Polar Express 1.01 (Frob, 5-step) & $6.3688$ & $5.8796$ & $5.5766$ & $5.3665$ & $5.2622$ & $82.4$\,s \\
+Keller Jordan 5 (Frob, 5-step) & $6.2907$ & $5.8115$ & $5.5116$ & $5.3053$ & $5.2011$ & $81.8$\,s \\
+Polar Express 1.01 (Blk4 4-PI, $1.05\times$) & \multicolumn{5}{c}{\textbf{NS\_BLOWUP @ step 26} (layer 14, eff.\ overshoot $1.0488$)} & $4.9$\,s \\
+Keller Jordan 5 (Blk4 4-PI, $1.05\times$) & $\mathbf{6.2280}$ & $5.7367$ & $5.4450$ & $5.2419$ & $5.1410$ & $98.4$\,s \\
+Ours R7 Ultra-3 (3-step, Blk4 4-PI, $1.05\times$) & $6.3106$ & $5.7811$ & $5.4860$ & $5.2740$ & $5.1654$ & $\mathbf{95.7}$\,s \\
+Ours R5 $\varepsilon 10^{-2}$-10\% (5-st, Blk4 4-PI, $1.05\times$) & $6.2438$ & $\mathbf{5.7247}$ & $\mathbf{5.4321}$ & $\mathbf{5.2290}$ & $\mathbf{5.1273}$ & $99.0$\,s \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/fig5_blackwell_gpu.pdf}
-\caption{Native NVIDIA RTX PRO 6000 Blackwell (\leanid{sm\_120}, CUDA \bfsixteen{}) hardware benchmarks: (a) $2048\times 2048$ matrix polar error under 2-step power iteration vs.\ Frobenius normalization, where R5 avoids Polar Express's $100\%$ blowup and achieves $38.9\times$ tighter accuracy than Frobenius Polar Express; (b) zero-overfitting 85.5M-parameter GPT validation loss on \texttt{enwik8} ($8.2\mathrm{M}$ tokens).}
+\caption{Native NVIDIA RTX PRO 6000 Blackwell (\leanid{sm\_120}, CUDA \bfsixteen{}) hardware benchmarks: (a) $2048\times 2048$ matrix polar error under 2-step power iteration vs.\ Frobenius normalization, where R5 avoids Polar Express's $100\%$ blowup and achieves $38.9\times$ tighter accuracy than Frobenius Polar Express; (b) 162.2M-parameter modern GPT-2 (RoPE+QK-Norm+ReLU$^2$) pretraining on \texttt{FineWeb-10B} ($16.4\mathrm{M}$ tokens), where R5 achieves the best validation loss ($5.1273$), 3-step R7 ($5.1654$) beats both 5-step Frobenius baselines, and $1.01$-padded Polar Express still blows up at step~26 even with $1.05\times$ extra padding.}
 \label{fig:blackwell}
 \end{figure}
 

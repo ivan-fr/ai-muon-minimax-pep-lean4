@@ -1,0 +1,301 @@
+{
+  "hardware": {
+    "gpu_name": "NVIDIA RTX PRO 6000 Blackwell Workstation Edition",
+    "cc": "sm_120",
+    "pytorch": "2.8.0+cu129"
+  },
+  "dataset": "FineWeb-10B GPT-2 (100,000,000 train / 100,000,000 val tokens)",
+  "params": 162201600,
+  "steps": 500,
+  "tokens_per_step": 32768,
+  "runs": {
+    "AdamW (lr=1.5e-3)": {
+      "fail_reason": null,
+      "fail_step": null,
+      "final_val_loss": 6.422136753797531,
+      "elapsed_s": 158.701708083041,
+      "ms_per_step": 317.403416166082,
+      "tokens_per_sec": 103237.70423080158,
+      "overshoot_med": null,
+      "overshoot_max": null,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 30.11,
+          "val_loss": 7.372036397457123
+        },
+        {
+          "step": 200,
+          "elapsed_s": 61.8,
+          "val_loss": 6.907299250364304
+        },
+        {
+          "step": 300,
+          "elapsed_s": 93.55,
+          "val_loss": 6.655018746852875
+        },
+        {
+          "step": 400,
+          "elapsed_s": 125.36,
+          "val_loss": 6.495161801576614
+        },
+        {
+          "step": 500,
+          "elapsed_s": 157.18,
+          "val_loss": 6.422136753797531
+        }
+      ]
+    },
+    "KellerJordan 5 (Frob, lr=0.03)": {
+      "fail_reason": null,
+      "fail_step": null,
+      "final_val_loss": 5.211433529853821,
+      "elapsed_s": 168.70047018118203,
+      "ms_per_step": 337.40094036236405,
+      "tokens_per_sec": 97118.87573522353,
+      "overshoot_med": null,
+      "overshoot_max": null,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 32.23,
+          "val_loss": 6.304864168167114
+        },
+        {
+          "step": 200,
+          "elapsed_s": 65.96,
+          "val_loss": 5.8265796303749084
+        },
+        {
+          "step": 300,
+          "elapsed_s": 99.68,
+          "val_loss": 5.522918611764908
+        },
+        {
+          "step": 400,
+          "elapsed_s": 133.46,
+          "val_loss": 5.315806090831757
+        },
+        {
+          "step": 500,
+          "elapsed_s": 167.18,
+          "val_loss": 5.211433529853821
+        }
+      ]
+    },
+    "PolarExpress 1.01 (Frob, lr=0.03)": {
+      "fail_reason": null,
+      "fail_step": null,
+      "final_val_loss": 5.264699310064316,
+      "elapsed_s": 168.71850335295312,
+      "ms_per_step": 337.43700670590624,
+      "tokens_per_sec": 97108.49536002138,
+      "overshoot_med": null,
+      "overshoot_max": null,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 32.2,
+          "val_loss": 6.365215390920639
+        },
+        {
+          "step": 200,
+          "elapsed_s": 65.97,
+          "val_loss": 5.887669563293457
+        },
+        {
+          "step": 300,
+          "elapsed_s": 99.73,
+          "val_loss": 5.579715430736542
+        },
+        {
+          "step": 400,
+          "elapsed_s": 133.45,
+          "val_loss": 5.370109528303146
+        },
+        {
+          "step": 500,
+          "elapsed_s": 167.19,
+          "val_loss": 5.264699310064316
+        }
+      ]
+    },
+    "Ours R1 Clean (Frob, lr=0.03)": {
+      "fail_reason": null,
+      "fail_step": null,
+      "final_val_loss": 5.273931831121445,
+      "elapsed_s": 168.77324075787328,
+      "ms_per_step": 337.54648151574656,
+      "tokens_per_sec": 97077.00063367827,
+      "overshoot_med": null,
+      "overshoot_max": null,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 32.17,
+          "val_loss": 6.382399260997772
+        },
+        {
+          "step": 200,
+          "elapsed_s": 65.96,
+          "val_loss": 5.901327282190323
+        },
+        {
+          "step": 300,
+          "elapsed_s": 99.71,
+          "val_loss": 5.5926558673381805
+        },
+        {
+          "step": 400,
+          "elapsed_s": 133.48,
+          "val_loss": 5.379763454198837
+        },
+        {
+          "step": 500,
+          "elapsed_s": 167.25,
+          "val_loss": 5.273931831121445
+        }
+      ]
+    },
+    "Ours R6 Fast-4 (Frob, lr=0.03)": {
+      "fail_reason": null,
+      "fail_step": null,
+      "final_val_loss": 5.299962371587753,
+      "elapsed_s": 166.72880320902914,
+      "ms_per_step": 333.4576064180583,
+      "tokens_per_sec": 98267.36403463088,
+      "overshoot_med": null,
+      "overshoot_max": null,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 31.79,
+          "val_loss": 6.440771639347076
+        },
+        {
+          "step": 200,
+          "elapsed_s": 65.12,
+          "val_loss": 5.933795928955078
+        },
+        {
+          "step": 300,
+          "elapsed_s": 98.45,
+          "val_loss": 5.6188191175460815
+        },
+        {
+          "step": 400,
+          "elapsed_s": 131.84,
+          "val_loss": 5.405511885881424
+        },
+        {
+          "step": 500,
+          "elapsed_s": 165.2,
+          "val_loss": 5.299962371587753
+        }
+      ]
+    },
+    "Ours R7 Ultra-3 (Frob, lr=0.03)": {
+      "fail_reason": null,
+      "fail_step": null,
+      "final_val_loss": 5.3837758004665375,
+      "elapsed_s": 164.80669493903406,
+      "ms_per_step": 329.6133898780681,
+      "tokens_per_sec": 99413.4370940503,
+      "overshoot_med": null,
+      "overshoot_max": null,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 31.45,
+          "val_loss": 6.521187454462051
+        },
+        {
+          "step": 200,
+          "elapsed_s": 64.36,
+          "val_loss": 5.9960393607616425
+        },
+        {
+          "step": 300,
+          "elapsed_s": 97.33,
+          "val_loss": 5.697028756141663
+        },
+        {
+          "step": 400,
+          "elapsed_s": 130.3,
+          "val_loss": 5.48517107963562
+        },
+        {
+          "step": 500,
+          "elapsed_s": 163.28,
+          "val_loss": 5.3837758004665375
+        }
+      ]
+    },
+    "PolarExpress 1.01 (Warm 1-PI)": {
+      "fail_reason": "NS_BLOWUP(layer=1)",
+      "fail_step": 1,
+      "final_val_loss": null,
+      "elapsed_s": 0.6532041640020907,
+      "ms_per_step": 653.2041640020907,
+      "tokens_per_sec": 50165.02007463492,
+      "overshoot_med": 0.0,
+      "overshoot_max": 0.0,
+      "val_history": []
+    },
+    "KellerJordan 5 (Warm 1-PI)": {
+      "fail_reason": "NS_BLOWUP(layer=1)",
+      "fail_step": 1,
+      "final_val_loss": null,
+      "elapsed_s": 0.6310543369036168,
+      "ms_per_step": 631.0543369036168,
+      "tokens_per_sec": 51925.797960255164,
+      "overshoot_med": 0.0,
+      "overshoot_max": 0.0,
+      "val_history": []
+    },
+    "Ours R3 Robust-5% (Warm 1-PI)": {
+      "fail_reason": "NS_BLOWUP(layer=1)",
+      "fail_step": 1,
+      "final_val_loss": null,
+      "elapsed_s": 0.6310478071682155,
+      "ms_per_step": 631.0478071682155,
+      "tokens_per_sec": 51926.33525983426,
+      "overshoot_med": 0.0,
+      "overshoot_max": 0.0,
+      "val_history": []
+    },
+    "Ours R5 e2-10% (Warm 1-PI)": {
+      "fail_reason": "NS_BLOWUP(layer=1)",
+      "fail_step": 1,
+      "final_val_loss": null,
+      "elapsed_s": 0.6331349171232432,
+      "ms_per_step": 633.1349171232432,
+      "tokens_per_sec": 51755.16167847291,
+      "overshoot_med": 0.0,
+      "overshoot_max": 0.0,
+      "val_history": []
+    },
+    "Ours R6 Fast-4 (Warm 1-PI, -20%)": {
+      "fail_reason": "NS_BLOWUP(layer=1)",
+      "fail_step": 1,
+      "final_val_loss": null,
+      "elapsed_s": 0.6301052200142294,
+      "ms_per_step": 630.1052200142294,
+      "tokens_per_sec": 52004.01291590635,
+      "overshoot_med": 0.0,
+      "overshoot_max": 0.0,
+      "val_history": []
+    },
+    "Ours R7 Ultra-3 (Warm 1-PI, -40%)": {
+      "fail_reason": "NS_BLOWUP(layer=1)",
+      "fail_step": 1,
+      "final_val_loss": null,
+      "elapsed_s": 0.6244657901115716,
+      "ms_per_step": 624.4657901115716,
+      "tokens_per_sec": 52473.65110928724,
+      "overshoot_med": 0.0,
+      "overshoot_max": 0.0,
+      "val_history": []
+    }
+  }
+}

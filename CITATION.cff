@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use these formally verified bfloat16 Muon schedules or Lean 4 PEP theorems, please cite this work."
 title: "Pure-Kernel Lean 4 Certification of Exact bfloat16 Newton-Schulz Schedules, Polar Express Blowup Counterexamples, and Nonconvex PEP Bounds for Muon"
-version: "1.1.0"
+version: "1.2.0"
 date-released: "2026-12-22"
 license: "MIT"
 authors:

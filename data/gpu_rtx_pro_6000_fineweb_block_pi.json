@@ -1,0 +1,130 @@
+{
+  "dataset": "FineWeb-10B GPT-2 (100,000,000 train / 100,000,000 val tokens)",
+  "params": 162201600,
+  "steps": 500,
+  "tokens_per_step": 32768,
+  "runs": {
+    "PolarExpress 1.01 (Blk4 3-PI, 0.02)": {
+      "fail_reason": "NS_BLOWUP(L2,ov=1.0260)",
+      "fail_step": 2,
+      "fail_overshoot": 1.0260340870947005,
+      "final_val_loss": null,
+      "elapsed_s": 0.5620131869800389,
+      "ms_per_step": 281.00659349001944,
+      "tokens_per_sec": 116609.36347802752,
+      "overshoot_med": 1.0260340870947005,
+      "overshoot_max": 1.0260340870947005,
+      "val_history": []
+    },
+    "KellerJordan 5 (Blk4 3-PI, 0.02)": {
+      "fail_reason": null,
+      "fail_step": null,
+      "fail_overshoot": null,
+      "final_val_loss": 5.142260909080505,
+      "elapsed_s": 95.37760342820548,
+      "ms_per_step": 190.75520685641095,
+      "tokens_per_sec": 171780.36993069228,
+      "overshoot_med": 0.9999640808058421,
+      "overshoot_max": 1.0444305591116858,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 17.72,
+          "val_loss": 6.228929758071899
+        },
+        {
+          "step": 200,
+          "elapsed_s": 36.87,
+          "val_loss": 5.7393907606601715
+        },
+        {
+          "step": 300,
+          "elapsed_s": 55.85,
+          "val_loss": 5.445900321006775
+        },
+        {
+          "step": 400,
+          "elapsed_s": 74.83,
+          "val_loss": 5.244141221046448
+        },
+        {
+          "step": 500,
+          "elapsed_s": 93.86,
+          "val_loss": 5.142260909080505
+        }
+      ]
+    },
+    "Ours R3 Robust-5% (Blk4 3-PI, 0.02)": {
+      "fail_reason": "NS_BLOWUP(L14,ov=1.1158)",
+      "fail_step": 23,
+      "fail_overshoot": 1.115842688922165,
+      "final_val_loss": null,
+      "elapsed_s": 4.124524332815781,
+      "ms_per_step": 179.32714490503398,
+      "tokens_per_sec": 182727.49514499272,
+      "overshoot_med": 0.9998761968634439,
+      "overshoot_max": 1.0001644329286288,
+      "val_history": []
+    },
+    "Ours R5 e2-10% (Blk4 3-PI, 0.02)": {
+      "fail_reason": "NS_BLOWUP(L32,ov=1.2366)",
+      "fail_step": 56,
+      "fail_overshoot": 1.2366173597616796,
+      "final_val_loss": null,
+      "elapsed_s": 10.028829309158027,
+      "ms_per_step": 179.0862376635362,
+      "tokens_per_sec": 182973.30061489088,
+      "overshoot_med": 0.9998997945451991,
+      "overshoot_max": 1.003099101977679,
+      "val_history": []
+    },
+    "Ours R6 Fast-4 (Blk4 3-PI, 0.02)": {
+      "fail_reason": "NS_BLOWUP(L10,ov=1.0694)",
+      "fail_step": 2,
+      "fail_overshoot": 1.0693889402904266,
+      "final_val_loss": null,
+      "elapsed_s": 0.4248488328885287,
+      "ms_per_step": 212.42441644426435,
+      "tokens_per_sec": 154257.2202786191,
+      "overshoot_med": 1.0693889402904266,
+      "overshoot_max": 1.0693889402904266,
+      "val_history": []
+    },
+    "Ours R7 Ultra-3 (Blk4 3-PI, 0.02)": {
+      "fail_reason": "NS_BLOWUP(L2,ov=1.1557)",
+      "fail_step": 107,
+      "fail_overshoot": 1.1557186847370038,
+      "final_val_loss": null,
+      "elapsed_s": 19.690299147041515,
+      "ms_per_step": 184.02148735552817,
+      "tokens_per_sec": 178066.16211449515,
+      "overshoot_med": 0.9999108483524474,
+      "overshoot_max": 1.0149340475786797,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 16.74,
+          "val_loss": 6.30907678604126
+        }
+      ]
+    },
+    "Ours R5 e2-10% (Blk4 3-PI, 0.03)": {
+      "fail_reason": "NS_BLOWUP(L28,ov=1.2435)",
+      "fail_step": 172,
+      "fail_overshoot": 1.2434819406655184,
+      "final_val_loss": null,
+      "elapsed_s": 31.87557130982168,
+      "ms_per_step": 185.32308901059116,
+      "tokens_per_sec": 176815.5288957401,
+      "overshoot_med": 1.0001648289665916,
+      "overshoot_max": 1.0282231202026353,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 17.49,
+          "val_loss": 6.383136361837387
+        }
+      ]
+    }
+  }
+}

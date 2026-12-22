@@ -1,0 +1,170 @@
+{
+  "dataset": "FineWeb-10B GPT-2 (100,000,000 train / 100,000,000 val tokens)",
+  "params": 162201600,
+  "steps": 500,
+  "tokens_per_step": 32768,
+  "runs": {
+    "PolarExpress 1.01 (Blk4 4-PI, 1.05x, 0.017)": {
+      "fail_reason": "NS_BLOWUP(L14,ov=1.0488)",
+      "fail_step": 26,
+      "fail_overshoot": 1.0488243320049515,
+      "final_val_loss": null,
+      "elapsed_s": 4.884426950942725,
+      "ms_per_step": 187.86257503625865,
+      "tokens_per_sec": 174425.37447214045,
+      "overshoot_med": 0.9522427553143318,
+      "overshoot_max": 0.9525030610116798,
+      "val_history": []
+    },
+    "KellerJordan 5 (Blk4 4-PI, 1.05x, 0.020)": {
+      "fail_reason": null,
+      "fail_step": null,
+      "fail_overshoot": null,
+      "final_val_loss": 5.1410437524318695,
+      "elapsed_s": 98.36505035497248,
+      "ms_per_step": 196.73010070994496,
+      "tokens_per_sec": 166563.2248534885,
+      "overshoot_med": 0.9523573946948458,
+      "overshoot_max": 0.9771161682902164,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 18.01,
+          "val_loss": 6.2280106246471405
+        },
+        {
+          "step": 200,
+          "elapsed_s": 37.7,
+          "val_loss": 5.736694127321243
+        },
+        {
+          "step": 300,
+          "elapsed_s": 57.37,
+          "val_loss": 5.4449653923511505
+        },
+        {
+          "step": 400,
+          "elapsed_s": 77.12,
+          "val_loss": 5.241928070783615
+        },
+        {
+          "step": 500,
+          "elapsed_s": 96.85,
+          "val_loss": 5.1410437524318695
+        }
+      ]
+    },
+    "Ours R3 Robust-5% (Blk4 4-PI, 1.05x, 0.017)": {
+      "fail_reason": "NS_BLOWUP(L36,ov=1.1749)",
+      "fail_step": 113,
+      "fail_overshoot": 1.1748966031586832,
+      "final_val_loss": null,
+      "elapsed_s": 22.28450685599819,
+      "ms_per_step": 197.20802527432025,
+      "tokens_per_sec": 166159.56655120433,
+      "overshoot_med": 0.9522663783610562,
+      "overshoot_max": 0.9984363413598482,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 18.14,
+          "val_loss": 6.228840082883835
+        }
+      ]
+    },
+    "Ours R5 e2-10% (Blk4 4-PI, 1.05x, 0.017)": {
+      "fail_reason": null,
+      "fail_step": null,
+      "fail_overshoot": null,
+      "final_val_loss": 5.127305328845978,
+      "elapsed_s": 99.01276182197034,
+      "ms_per_step": 198.0255236439407,
+      "tokens_per_sec": 165473.61873875622,
+      "overshoot_med": 0.9523595805976801,
+      "overshoot_max": 0.9910955499926296,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 18.11,
+          "val_loss": 6.243790686130524
+        },
+        {
+          "step": 200,
+          "elapsed_s": 37.86,
+          "val_loss": 5.724699646234512
+        },
+        {
+          "step": 300,
+          "elapsed_s": 57.6,
+          "val_loss": 5.432050913572311
+        },
+        {
+          "step": 400,
+          "elapsed_s": 77.52,
+          "val_loss": 5.229043543338776
+        },
+        {
+          "step": 500,
+          "elapsed_s": 97.49,
+          "val_loss": 5.127305328845978
+        }
+      ]
+    },
+    "Ours R6 Fast-4 (Blk4 4-PI, 1.05x, 0.017)": {
+      "fail_reason": "NS_BLOWUP(L2,ov=1.1329)",
+      "fail_step": 117,
+      "fail_overshoot": 1.1328565640455075,
+      "final_val_loss": null,
+      "elapsed_s": 22.782880795188248,
+      "ms_per_step": 194.72547688195084,
+      "tokens_per_sec": 168277.929137465,
+      "overshoot_med": 0.9522689121136216,
+      "overshoot_max": 0.9657310869513298,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 18.0,
+          "val_loss": 6.252459615468979
+        }
+      ]
+    },
+    "Ours R7 Ultra-3 (Blk4 4-PI, 1.05x, 0.020)": {
+      "fail_reason": null,
+      "fail_step": null,
+      "fail_overshoot": null,
+      "final_val_loss": 5.165413975715637,
+      "elapsed_s": 95.69070543488488,
+      "ms_per_step": 191.38141086976975,
+      "tokens_per_sec": 171218.30093674982,
+      "overshoot_med": 0.9523543759133415,
+      "overshoot_max": 0.9717108682039098,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 17.57,
+          "val_loss": 6.310628682374954
+        },
+        {
+          "step": 200,
+          "elapsed_s": 36.7,
+          "val_loss": 5.781132936477661
+        },
+        {
+          "step": 300,
+          "elapsed_s": 55.85,
+          "val_loss": 5.485992014408112
+        },
+        {
+          "step": 400,
+          "elapsed_s": 75.01,
+          "val_loss": 5.2740172147750854
+        },
+        {
+          "step": 500,
+          "elapsed_s": 94.17,
+          "val_loss": 5.165413975715637
+        }
+      ]
+    }
+  }
+}

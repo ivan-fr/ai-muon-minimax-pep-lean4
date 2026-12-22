@@ -1,4 +1,4 @@
-name: Pure-Kernel Muon BF16 & PEP Verification (v1.1.0)
+name: Pure-Kernel Muon BF16 & PEP Verification (v1.2.0)
 
 on:
   push:

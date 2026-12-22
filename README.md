@@ -1,7 +1,7 @@
-# Pure-Kernel Lean 4 Certification of Exact `bfloat16` Newton–Schulz Schedules, Polar Express Blowup Counterexamples, and Nonconvex PEP Bounds for Muon (v1.1.0)
+# Pure-Kernel Lean 4 Certification of Exact `bfloat16` Newton–Schulz Schedules, Polar Express Blowup Counterexamples, and Nonconvex PEP Bounds for Muon (v1.2.0)
 
 **Author:** Ivan Bešević (Independent Researcher)  
-**Release:** `v1.1.0` (December 22, 2026)  
+**Release:** `v1.2.0` (December 22, 2026)  
 **License:** MIT
 
 This repository provides a standalone, zero-Mathlib **Lean 4.37.0** formalization (`MuonCert`, **157/157 public theorems** axiom-audited), three independent **zero-float exact-rational verifiers** (Python stdlib, strict C99 `-Werror`, pure-stdlib Julia), an adversarial **9/9 negative tamper test suite**, bit-exact CPU and **real NVIDIA RTX PRO 6000 Blackwell Workstation (`sm_120`, 95 GB VRAM, PyTorch 2.8.0+cu129)** GPU benchmarks, and the accompanying AMS LaTeX manuscript.
@@ -82,6 +82,10 @@ python3 experiments/plot_blackwell_fig5.py
 - **`4096×4096` CUDA-Event Tensor-Core timing (~338 TFLOP/s BF16):** `R6_Fast4` (`4.914 ms`) delivers **`1.241×`** and `R7_Ultra3` (`3.691 ms`) delivers **`1.652×`** real GPU speedup over 5-step Polar Express (`6.097 ms`).
 - **`2048×2048` 2-step Power Iteration (overshoot `1.094`–`1.138`):** `PolarExpress_101 (2-PI)` suffers **100% blowup**, while `R5_e2_10pct (2-PI)` achieves **0% blowup** and `0.0162` median error (**`38.9×`** tighter than Frobenius Polar Express `0.6303` and **`34.8×`** tighter than Keller Jordan `0.5644`).
 - **85.5M-Parameter 12-Layer GPT Pretraining on `enwik8` (500 steps = 8.2M tokens = 0.09 epoch, zero overfitting):** `R1_Clean` (`1.2760` / `1.841 bpb`) beats `PolarExpress_101` (`1.2790` / `1.845 bpb`) and `AdamW` (`1.5708` / `2.266 bpb`), `R3_Robust5` leads at steps 100 & 200 (`1.6169`), and 4-step `R6_Fast4` runs `+3.6%` faster end-to-end (`175,373 tok/s`).
+- **162.2M-Parameter Modern GPT-2 (`modded-nanogpt` style: RoPE + QK-Norm + ReLU² + Softcap 30 + `torch.compile`) on Official FineWeb-10B (`kjj0/fineweb10B-gpt2`, 500 steps = 16.38M tokens):**
+  - **`Ours R5 (Blk4 4-PI, 1.05×)` achieves `#1` overall validation loss `5.1273`** (0% blowup across 24,000 matrix updates), beating `KellerJordan 5 (Blk4 4-PI, 1.05×)` (`5.1410`), `KellerJordan 5 (Frob)` (`5.2011`, `-0.074 nats`), `PolarExpress 1.01 (Frob)` (`5.2622`, `-0.135 nats` — and `R5` beats PE's 500-step `82.4s` loss already at step 400 in `77.5s`!), and `AdamW` (`6.4221`, `-1.295 nats`).
+  - **`PolarExpress 1.01 (Blk4 4-PI, 1.05×)` still hits `NS_BLOWUP` at step 26 (`L14, ov = 1.0488`)** even with an extra `1.05×` safety divisor on top of its `1.01` scaling.
+  - **3-step `Ours R7 Ultra-3` (–40% NS GEMMs) reaches `5.1654`** (0% blowup), outperforming BOTH 5-step Frobenius baselines (`KJ 5.2011` and `PE 5.2622`).
 
 ### 6. Manuscript Compilation
 ```bash
@@ -97,5 +101,5 @@ tectonic paper/Muon_Minimax_BF16_PEP_Lean4.tex
 - `verifiers/python/` — AST-audited zero-float Python verifier & 9-test negative tamper suite
 - `verifiers/c99/` — Strict C99 `-Werror` `__int128` zero-float verifier
 - `verifiers/julia/` — Pure-stdlib Julia `Rational{BigInt}` zero-float verifier
-- `experiments/` — Bit-exact CPU & CUDA PyTorch `bfloat16` empirical scripts (`eval_bf16_empirical.py`, `eval_pytorch_muon_gpu.py`, `plot_blackwell_fig5.py`)
+- `experiments/` — Bit-exact CPU & CUDA PyTorch `bfloat16` empirical scripts (`eval_bf16_empirical.py`, `eval_pytorch_muon_gpu.py`, `eval_fineweb_qknorm_gpt.py`, `plot_blackwell_fig5.py`)
 - `paper/` — AMS LaTeX manuscript (`Muon_Minimax_BF16_PEP_Lean4.tex`, `.pdf`) and 5 vector PDF figures (`paper/figures/`)

@@ -1,0 +1,104 @@
+{
+  "dataset": "FineWeb-10B GPT-2 (100,000,000 train / 100,000,000 val tokens)",
+  "params": 162201600,
+  "steps": 500,
+  "tokens_per_step": 32768,
+  "runs": {
+    "PolarExpress 1.01 (Warm 3-PI, lr=0.02)": {
+      "fail_reason": "NS_BLOWUP(L2,ov=1.0261)",
+      "fail_step": 2,
+      "fail_overshoot": 1.0261004807043033,
+      "final_val_loss": null,
+      "elapsed_s": 0.5390728190541267,
+      "ms_per_step": 269.53640952706337,
+      "tokens_per_sec": 121571.70178787984,
+      "overshoot_med": 1.0261004807043033,
+      "overshoot_max": 1.0261004807043033,
+      "val_history": []
+    },
+    "KellerJordan 5 (Warm 3-PI, lr=0.02)": {
+      "fail_reason": "NS_BLOWUP(L0,ov=2.3254)",
+      "fail_step": 35,
+      "fail_overshoot": 2.32544411499778,
+      "final_val_loss": null,
+      "elapsed_s": 5.7666648789308965,
+      "ms_per_step": 164.7618536837399,
+      "tokens_per_sec": 198880.98651098038,
+      "overshoot_med": 0.9998984598173831,
+      "overshoot_max": 1.0000465039938724,
+      "val_history": []
+    },
+    "Ours R3 Robust-5% (Warm 3-PI, lr=0.02)": {
+      "fail_reason": "NS_BLOWUP(L10,ov=1.1822)",
+      "fail_step": 18,
+      "fail_overshoot": 1.1822160815753033,
+      "final_val_loss": null,
+      "elapsed_s": 3.0196723688859493,
+      "ms_per_step": 167.7595760492194,
+      "tokens_per_sec": 195327.15074569642,
+      "overshoot_med": 0.9998586445033034,
+      "overshoot_max": 1.0002083975439597,
+      "val_history": []
+    },
+    "Ours R5 e2-10% (Warm 3-PI, lr=0.02)": {
+      "fail_reason": "NS_BLOWUP(L36,ov=1.8933)",
+      "fail_step": 28,
+      "fail_overshoot": 1.893257176954278,
+      "final_val_loss": null,
+      "elapsed_s": 4.720987726002932,
+      "ms_per_step": 168.6067045001047,
+      "tokens_per_sec": 194345.7711076943,
+      "overshoot_med": 0.999864566588458,
+      "overshoot_max": 1.0002890611692976,
+      "val_history": []
+    },
+    "Ours R6 Fast-4 (Warm 3-PI, lr=0.02)": {
+      "fail_reason": "NS_BLOWUP(L10,ov=1.0693)",
+      "fail_step": 2,
+      "fail_overshoot": 1.0693237229330115,
+      "final_val_loss": null,
+      "elapsed_s": 0.4127599729690701,
+      "ms_per_step": 206.37998648453504,
+      "tokens_per_sec": 158775.0855020792,
+      "overshoot_med": 1.0693237229330115,
+      "overshoot_max": 1.0693237229330115,
+      "val_history": []
+    },
+    "Ours R7 Ultra-3 (Warm 3-PI, lr=0.02)": {
+      "fail_reason": "NS_BLOWUP(L36,ov=1.2416)",
+      "fail_step": 40,
+      "fail_overshoot": 1.2415929345892152,
+      "final_val_loss": null,
+      "elapsed_s": 6.304309678031132,
+      "ms_per_step": 157.6077419507783,
+      "tokens_per_sec": 207908.56841432076,
+      "overshoot_med": 0.9998374667388741,
+      "overshoot_max": 1.0007365339784347,
+      "val_history": []
+    },
+    "Ours R5 e2-10% (Warm 3-PI, lr=0.03)": {
+      "fail_reason": "NS_BLOWUP(L6,ov=1.2973)",
+      "fail_step": 24,
+      "fail_overshoot": 1.2973206892133464,
+      "final_val_loss": null,
+      "elapsed_s": 3.9957167820539325,
+      "ms_per_step": 166.4881992522472,
+      "tokens_per_sec": 196818.7544052478,
+      "overshoot_med": 0.9998382566333577,
+      "overshoot_max": 1.0003854433453527,
+      "val_history": []
+    },
+    "Ours R7 Ultra-3 (Warm 3-PI, lr=0.03)": {
+      "fail_reason": "NS_BLOWUP(L14,ov=1.2045)",
+      "fail_step": 24,
+      "fail_overshoot": 1.2045221594817834,
+      "final_val_loss": null,
+      "elapsed_s": 3.8150512690190226,
+      "ms_per_step": 158.96046954245926,
+      "tokens_per_sec": 206139.30050859263,
+      "overshoot_med": 0.9998421097387393,
+      "overshoot_max": 1.000336366503316,
+      "val_history": []
+    }
+  }
+}
