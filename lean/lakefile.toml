@@ -1,0 +1,6 @@
+name = "MuonCert"
+version = "1.0.0"
+defaultTargets = ["MuonCert"]
+
+[[lean_lib]]
+name = "MuonCert"

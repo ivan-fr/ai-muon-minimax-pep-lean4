@@ -1,0 +1,2 @@
+268633d5f5491271a0ff9a81eb70e3d3036b390cde4a4d3b9dce7ef93c8999e6  bf16_schedules.json
+3c5962d2ad8574b25fbcb709ae2b6b551b57ded347c98d0f39e98958df2d23ab  empirical_bf16_results.json

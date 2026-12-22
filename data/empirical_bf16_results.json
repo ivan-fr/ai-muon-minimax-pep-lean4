@@ -1,0 +1,196 @@
+{
+  "matrix_benchmark": {
+    "kappa1e3_eta0": {
+      "Keller Jordan (5-step)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.8038926089885065,
+        "median_frob_err": 0.2295261579214274
+      },
+      "Polar Express unpadded (5-step)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.8584139241795082,
+        "median_frob_err": 0.1246826146854707
+      },
+      "Polar Express 1.01-pad (5-step)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.34462836039403,
+        "median_frob_err": 0.11841997999166576
+      },
+      "Ours BF16-Clean (5-step)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.28199214681346196,
+        "median_frob_err": 0.1034310556140843
+      },
+      "Ours BF16-Robust-5% (5-step)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.5572428565500078,
+        "median_frob_err": 0.17649717978982915
+      },
+      "Ours BF16-e2-10% (5-step)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.9329093997699588,
+        "median_frob_err": 0.23964644185991751
+      },
+      "Ours BF16-Fast-4 (4-step)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.9798100540190247,
+        "median_frob_err": 0.3318398713905885
+      }
+    },
+    "kappa1e3_eta2": {
+      "Keller Jordan (5-step)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.7923770360805457,
+        "median_frob_err": 0.23111876533931913
+      },
+      "Polar Express unpadded (5-step)": {
+        "blowup_pct": 100.0,
+        "median_op_err": Infinity,
+        "median_frob_err": Infinity
+      },
+      "Polar Express 1.01-pad (5-step)": {
+        "blowup_pct": 100.0,
+        "median_op_err": Infinity,
+        "median_frob_err": Infinity
+      },
+      "Ours BF16-Clean (5-step)": {
+        "blowup_pct": 100.0,
+        "median_op_err": Infinity,
+        "median_frob_err": Infinity
+      },
+      "Ours BF16-Robust-5% (5-step)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.549674524143626,
+        "median_frob_err": 0.1656408509729644
+      },
+      "Ours BF16-e2-10% (5-step)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.9294716310915541,
+        "median_frob_err": 0.2360488618588227
+      },
+      "Ours BF16-Fast-4 (4-step)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.9788887683373072,
+        "median_frob_err": 0.32903886815658573
+      }
+    },
+    "kappa1e3_eta5": {
+      "Keller Jordan (5-step)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.7769502311151424,
+        "median_frob_err": 0.2283670675444166
+      },
+      "Polar Express unpadded (5-step)": {
+        "blowup_pct": 100.0,
+        "median_op_err": Infinity,
+        "median_frob_err": Infinity
+      },
+      "Polar Express 1.01-pad (5-step)": {
+        "blowup_pct": 100.0,
+        "median_op_err": Infinity,
+        "median_frob_err": Infinity
+      },
+      "Ours BF16-Clean (5-step)": {
+        "blowup_pct": 100.0,
+        "median_op_err": Infinity,
+        "median_frob_err": Infinity
+      },
+      "Ours BF16-Robust-5% (5-step)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.5567099675595811,
+        "median_frob_err": 0.16419135354840175
+      },
+      "Ours BF16-e2-10% (5-step)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.9258453710661912,
+        "median_frob_err": 0.23157851742279048
+      },
+      "Ours BF16-Fast-4 (4-step)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.9769444863317853,
+        "median_frob_err": 0.32428113632652333
+      }
+    },
+    "kappa1e2_eta5": {
+      "Keller Jordan (5-step)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.5547010382587944,
+        "median_frob_err": 0.19806631921174098
+      },
+      "Polar Express unpadded (5-step)": {
+        "blowup_pct": 100.0,
+        "median_op_err": Infinity,
+        "median_frob_err": Infinity
+      },
+      "Polar Express 1.01-pad (5-step)": {
+        "blowup_pct": 100.0,
+        "median_op_err": Infinity,
+        "median_frob_err": Infinity
+      },
+      "Ours BF16-Clean (5-step)": {
+        "blowup_pct": 100.0,
+        "median_op_err": Infinity,
+        "median_frob_err": Infinity
+      },
+      "Ours BF16-Robust-5% (5-step)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.5422035658501869,
+        "median_frob_err": 0.15673227090690434
+      },
+      "Ours BF16-e2-10% (5-step)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.009138676651606788,
+        "median_frob_err": 0.012982149580735649
+      },
+      "Ours BF16-Fast-4 (4-step)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.05035733637420217,
+        "median_frob_err": 0.02030519906390011
+      }
+    },
+    "kappa1e2_eta10": {
+      "Keller Jordan (5-step)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.5578278991146179,
+        "median_frob_err": 0.20160289357059177
+      },
+      "Polar Express unpadded (5-step)": {
+        "blowup_pct": 100.0,
+        "median_op_err": Infinity,
+        "median_frob_err": Infinity
+      },
+      "Polar Express 1.01-pad (5-step)": {
+        "blowup_pct": 100.0,
+        "median_op_err": Infinity,
+        "median_frob_err": Infinity
+      },
+      "Ours BF16-Clean (5-step)": {
+        "blowup_pct": 100.0,
+        "median_op_err": Infinity,
+        "median_frob_err": Infinity
+      },
+      "Ours BF16-Robust-5% (5-step)": {
+        "blowup_pct": 100.0,
+        "median_op_err": Infinity,
+        "median_frob_err": Infinity
+      },
+      "Ours BF16-e2-10% (5-step)": {
+        "blowup_pct": 0.0,
+        "median_op_err": 0.00989565431045908,
+        "median_frob_err": 0.013089921391965766
+      },
+      "Ours BF16-Fast-4 (4-step)": {
+        "blowup_pct": 100.0,
+        "median_op_err": Infinity,
+        "median_frob_err": Infinity
+      }
+    }
+  },
+  "mlp_final_loss": {
+    "Keller Jordan (5-step)": 0.0004992631422143048,
+    "Polar Express 1.01-pad (5-step)": null,
+    "Ours BF16-Robust-5% (5-step)": 0.0006293301551058708,
+    "Ours BF16-e2-10% (5-step)": 0.0005730822487396427,
+    "Ours BF16-Fast-4 (4-step)": 0.0005636513120624857
+  }
+}

@@ -1,0 +1,60 @@
+name: Pure-Kernel Muon BF16 & PEP Verification (v1.0.0)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  lean4-and-axiom-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install elan & Lean 4.37.0
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> $GITHUB_PATH
+      - name: Build MuonCert & Audit 157/157 Public Theorems
+        working-directory: lean
+        run: |
+          lake build MuonCert MuonCert.Audit
+          lake env lean MuonCert/Audit.lean 2>&1 | python3 -c '
+          import sys, re
+          txt = sys.stdin.read()
+          allowed = {"propext", "Classical.choice", "Quot.sound"}
+          entries = re.findall(r"'\''([^'\'']+)'\'' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", txt, re.S)
+          bad = []
+          for name, axs in entries:
+              for a in [x.strip() for x in axs.split(",") if x.strip()]:
+                  if a not in allowed:
+                      bad.append((name, a))
+          print(f"AXIOM AUDIT: {len(entries)}/157 theorems verified, forbidden={len(bad)}")
+          assert len(entries) == 157, f"Expected 157 theorems, got {len(entries)}"
+          assert len(bad) == 0, f"Forbidden axioms: {bad}"
+          '
+
+  zero-float-multi-chain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Python AST Zero-Float Verifier & Negative Tamper Suite
+        run: |
+          python3 verifiers/python/verify_muon_certs.py --ast-zero-float --check-paper
+          python3 verifiers/python/test_negative_tamper.py
+      - name: Strict C99 -Werror Zero-Float Verifier
+        run: |
+          gcc -std=c99 -O2 -Wall -Wextra -Werror verifiers/c99/verify_muon_certs.c -o /tmp/verify_muon_certs_c99
+          /tmp/verify_muon_certs_c99
+      - name: Verify SHA-256 Data Checksums
+        run: |
+          cd data && sha256sum -c SHA256SUMS.txt
+
+  julia-verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: julia-actions/setup-julia@v2
+        with:
+          version: "1.11"
+      - name: Julia Pure-Stdlib Exact-Rational Verifier
+        run: julia verifiers/julia/verify_muon_certs.jl

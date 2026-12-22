@@ -1,0 +1,563 @@
+\documentclass[11pt,a4paper]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[margin=1in]{geometry}
+\usepackage{microtype}
+\usepackage[colorlinks=true,linkcolor=blue!60!black,citecolor=blue!60!black,urlcolor=blue!60!black]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\bfsixteen}{\texttt{bfloat16}}
+\let\origus\_
+\newcommand{\leanid}[1]{\ifmmode\text{\small\ttfamily #1}\else{\small\ttfamily\def\_{\origus\allowbreak}#1}\fi}
+\newcommand{\opnorm}[1]{\|#1\|_2}
+\newcommand{\nucnorm}[1]{\|#1\|_*}
+\newcommand{\fnorm}[1]{\|#1\|_F}
+\emergencystretch=1.5em
+
+\title[Pure-Kernel Lean 4 Certification for Muon]{Pure-Kernel Lean 4 Certification of Exact \texttt{bfloat16} Newton--Schulz Schedules, Polar Express Blowup Counterexamples, and Nonconvex PEP Bounds for Muon}
+
+\author{Ivan Be\v{s}evi\'{c}}
+\address{Independent Researcher}
+\email{contact@ivan-besevic.org}
+
+\date{December 22, 2026 \quad (Release v1.0.0)}
+
+\subjclass[2020]{65F30, 41A50, 90C26, 68V20, 68T07}
+\keywords{Muon optimizer, Newton--Schulz iteration, IEEE-754 bfloat16, minimax polynomial approximation, Performance Estimation Problem, Lean 4 formal verification}
+
+\begin{document}
+
+\begin{abstract}
+The Muon optimizer accelerates large-scale neural-network training by replacing matrix momentum updates with approximate polar factors computed via low-degree odd Newton--Schulz polynomials in IEEE-754 \bfsixteen{} arithmetic.
+Despite widespread adoption, two foundational gaps remain: (i) floating-point schedules derived in double precision lose stability margins when coefficients are rounded to \bfsixteen{} and spectral-norm estimates slightly overshoot $1$, and (ii) existing convergence bounds for inexact Muon have not been formally verified end-to-end from hardware-exact polynomial certificates to nonconvex stationarity guarantees.
+We address both gaps through a self-contained, zero-Mathlib, pure-kernel Lean 4.37.0 formalization (\leanid{MuonCert}, 157/157 public theorems axiom-audited over standard Lean axioms only, zero \leanid{sorry}, zero \leanid{native\_decide}) cross-checked by independent zero-float rational verifiers in Python, strict C99, and Julia.
+
+Our formally certified contributions are fourfold.
+First, over any ordered field $K$, we give a pure-algebraic proof of global minimax optimality for single-step odd-cubic polar approximants on $[a,b]$ without real analysis (\leanid{cans\_cubic\_global\_minimax\_exact}), together with universal Chebyshev--Vandermonde lower bounds for single-step odd quintics proving that no odd quintic achieves uniform error below $91739/100000 = 0.91739$ on $[10^{-2},1]$ or $99135/100000 = 0.99135$ on $[10^{-3},1]$ (\leanid{quintic\_minimax\_lb\_1e2}, \leanid{quintic\_minimax\_lb\_1e3}).
+Second, we certify eight hardware-exact \bfsixteen{} dyadic multi-step schedules across $K \in \{3,4,5,6\}$, condition numbers up to $10^4$, initial spectral overshoots $\eta_0 \in [0\%,10\%]$, and adversarial per-step additive perturbations $|\xi_t| \le \rho$ (\leanid{all\_eight\_schedules\_bf16\_hardware\_exact}, \leanid{cert\_bf16\_*}), including a 5-step schedule on $[10^{-2}, 1.10]$ under $\rho = 2^{-7}$ ($2\times$ \bfsixteen{} ULP) whose output is universally enclosed in $[0.9917, 1.0084]$.
+Third, we prove two universal ray-blowup counterexamples for the exact \bfsixteen{}-rounded 5-step Polar Express schedules (\cite{Amsel2025PolarExpress}) even with zero per-step noise ($\rho = 0$): every initial singular value $x \ge 1003/1000 = 1.003$ explodes past $10^9$ for the unpadded schedule, and every $x \ge 1009/1000 = 1.009$ explodes past $10^{10}$ even with the $1.01$ safety scaling (\leanid{polar\_express\_unpadded\_bf16\_ray\_blowup}, \leanid{polar\_express\_pad101\_bf16\_ray\_blowup}).
+Fourth, we formalize nonconvex spectral-$L$-smoothness Performance Estimation Problem (PEP) descent for inexact $(c_-, c_+)$-polar Muon and EMA Momentum-Muon over arbitrary-dimension trajectories, proving the exact multiplicative polar penalty $c_+/c_-$ (certified down to $1.017\times$ for our 5-step $[10^{-2},1.10]$ schedule), and establish an exact zero-gap 1D $F_{-L,L}$ PEP bound $\min_{0 \le k \le T} |g_k| \le \sqrt{2 L \Delta_0 / (2T + 1)}$ ($\sqrt{2}\times$ sharper than the classical descent lemma) matched by an explicit witness for every $T \ge 0$ (\leanid{oned\_signgd\_zero\_gap\_pep\_upper}, \leanid{oned\_signgd\_zero\_gap\_sawtooth\_lower}).
+Separately from the formal proofs, bit-exact \bfsixteen{} matrix and neural-network experiments corroborate the blowup boundary and stability gains in practice.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Matrix-orthogonalized first-order methods, spearheaded by the Muon optimizer \cite{Jordan2024Muon}, update a matrix parameter $W_k \in \R^{m \times n}$ along the polar factor $\operatorname{msign}(M_k) = U_k V_k^\top$ of its momentum $M_k = U_k \Sigma_k V_k^\top$.
+Because an exact singular value decomposition (SVD) is prohibitive at every training step, practical implementations normalize $X_0 = M_k / \hat{s}_k$ using an inexpensive norm estimate $\hat{s}_k \approx \opnorm{M_k}$ and apply $K$ compositions of odd degree-5 polynomials
+\begin{equation}\label{eq:odd-quintic}
+p_t(X) = a_t X + b_t (X X^\top) X + c_t (X X^\top)^2 X, \qquad t = 1, \dots, K,
+\end{equation}
+acting independently on each singular value $x_0 = \sigma_i(M_k) / \hat{s}_k$ as $x_t = p_t(x_{t-1})$ in exact arithmetic \cite{Higham2008}.
+On modern accelerators, the matrix multiplications $A = X X^\top$, $A^2 = A A$, and $(b_t A + c_t A^2) X$ are executed in IEEE-754 \bfsixteen{} (1 sign bit, 8 exponent bits, 7 explicit mantissa bits, unit roundoff $u = 2^{-8} \approx 3.91 \times 10^{-3}$).
+
+Recent work has substantially advanced polynomial design for \eqref{eq:odd-quintic}.
+Keller Jordan's original Muon implementation \cite{Jordan2024Muon} uses a static 5-step quintic $(3.4445, -4.7750, 2.0315)$ tuned empirically for fast initial slope at the expense of a large residual error band.
+Grishina, Smirnov, and Rakhuba \cite{Grishina2025CANS} derived closed-form Chebyshev-alternating Newton--Schulz (CANS) odd-cubic schedules, while Amsel, Persson, Musco, and Gower \cite{Amsel2025PolarExpress} introduced \emph{Polar Express}, computing step-wise Remez minimax quintics over $[\ell_t, u_t]$ with an optional heuristic $1.01$ division factor to guard against \bfsixteen{} numerical drift.
+
+However, two subtle failure modes arise when moving from continuous FP64 approximation theory to real \bfsixteen{} Tensor-Core training:
+\begin{enumerate}
+\item \textbf{Coefficient quantization and spectral-overshoot blowup.}
+Minimax Remez quintics for small $\varepsilon$ have large alternating coefficients (e.g., $a_1 \approx 8.29$, $b_1 \approx -23.60$, $c_1 \approx 17.30$) and very steep derivatives near $x = 1$.
+When these real coefficients are rounded to \bfsixteen{} (only 8 significant bits!), the carefully balanced equioscillation near $x = 1$ shifts.
+Even more critically, practical normalization routines (Frobenius upper bounds with rescaling, or $1$--$2$ steps of power iteration) routinely underestimate $\opnorm{M_k}$ by $1\%$--$5\%$, producing initial singular values $x_0 \in [1, 1 + \eta_0]$.
+As we prove formally in Theorem~\ref{thm:ray-blowup}, \bfsixteen{} coefficient rounding shrinks the safe radius of $1.01$-padded Polar Express \emph{below} $1.009$: an overshoot of just $+0.9\%$ drives the exact 5-step scalar polynomial past $10^{10}$ (instant \texttt{NaN}/\texttt{Inf} in \bfsixteen{}).
+\item \textbf{Unverified link between polynomial error and nonconvex optimization.}
+Continuous error plots on dense grids cannot rule out inter-grid spikes, and standard convergence proofs either assume exact polar factors ($c_- = c_+ = 1$) or quote asymptotic descent lemmas without formally checking the exact constants induced by quantized polynomial schedules.
+\end{enumerate}
+
+\subsection{Summary of Contributions and Exact Scope}
+
+To eliminate both gaps with mathematical certainty, we construct a standalone, zero-Mathlib Lean 4.37.0 formalization (\leanid{MuonCert}) comprising 157 public theorems across six modules, independently re-verified by zero-float exact-rational verifiers in Python, strict C99 (\texttt{-Werror}), and Julia.
+Following strict formal-verification discipline, Table~\ref{tab:scope} separates what is machine-checked inside Lean 4's kernel from what is validated empirically.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact separation between pure-kernel Lean 4.37.0 formal proofs and empirical \bfsixteen{} simulations.}
+\label{tab:scope}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{} >{\raggedright\arraybackslash}p{0.25\textwidth} >{\raggedright\arraybackslash}p{0.46\textwidth} >{\raggedright\arraybackslash}p{0.23\textwidth} @{}}
+\toprule
+\textbf{Component} & \textbf{Exact Claim Established} & \textbf{Verification Mode} \\
+\midrule
+Odd-cubic minimax (Thm.~\ref{thm:cubic-minimax}) & Global minimax optimality on $[a,b]$ in any ordered field $K$ & Lean 4 kernel (exact) \\
+Odd-quintic LBs (Thm.~\ref{thm:quintic-lb}) & Universal single-step lower bounds $0.91739$ ($[10^{-2},1]$), $0.99135$ ($[10^{-3},1]$) & Lean 4 + Py/Julia \\
+8 \bfsixteen{} schedules (Thm.~\ref{thm:bf16-certs}) & Exact \bfsixteen{} bit encodings + continuous perturbed enclosures $[l_K, u_K]$ for all $x_0 \in [\varepsilon, 1+\eta_0]$, $|\xi_t| \le \rho$ & Lean 4 + Py/C99/Julia \\
+Polar Express blowups (Thm.~\ref{thm:ray-blowup}) & Exact \bfsixteen{}-rounded 5-step scalar blowups ($\ge 10^9$ for $x \ge 1.003$; $\ge 10^{10}$ for $x \ge 1.009$) & Lean 4 + Py/C99/Julia \\
+Inexact \& Momentum Muon PEP (Thms.~\ref{thm:inexact-pep}, \ref{thm:mom-pep}) & Nonconvex trajectory rates + 8 certified $c_+/c_-$ ratios over structured spectral-$L$-smooth models & Lean 4 kernel (abstract trajectory) \\
+1D $F_{-L,L}$ Zero-Gap PEP (Thm.~\ref{thm:zero-gap-1d}) & Tight bound $\sqrt{2L\Delta_0/(2T+1)}$ + explicit witness for all $T \ge 0$ (1D / rank-1 SignGD) & Lean 4 + Py/C99 \\
+$48 \times 48$ matrix \& MLP tests (Sec.~\ref{sec:empirical}) & End-to-end bit-exact \bfsixteen{} Tensor-Core GEMM polar error \& MLP training loss & Empirical NumPy sim. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{remark}[No Unqualified Global-Optimality Overclaim for Multi-Step Schedules]
+While Theorem~\ref{thm:cubic-minimax} proves unrestricted \emph{global} minimax optimality for single-step odd cubics over any ordered field $K$, we do \emph{not} claim that our eight multi-step \bfsixteen{} schedules are globally optimal over the combinatorial finite lattice of all \bfsixteen{} polynomial tuples.
+Rather, each schedule is an explicit hardware-exact \bfsixteen{} tuple whose continuous perturbed forward-invariant envelope $[l_K, u_K]$ and multiplicative PEP penalty $c_+/c_-$ are universally proved inside Lean 4's kernel.
+\end{remark}
+
+\section{Algebraic Foundations and Formal Certification Architecture}
+
+All theorems in \leanid{MuonCert} are parameterized over an abstract ordered field typeclass \leanid{OrderedField K} defined directly in core Lean 4.37.0 without importing Mathlib (\leanid{MuonCert/}\allowbreak\leanid{OrderedField.lean}).
+To guarantee semantic non-vacuity, we construct an explicit quotient rational field \leanid{QField} (defined as a quotient of integer-denominator pairs \leanid{QRat}) together with a proved instance \leanid{OrderedField QField}.
+Every theorem stated over \leanid{\{K : Type u\} [OrderedField K]} therefore holds simultaneously for $\Q$, $\R$, and any real closed or Archimedean ordered field, via the canonical field embedding \leanid{QRat.}\allowbreak\leanid{toField K}.
+
+\subsection{Exact IEEE-754 \texttt{bfloat16} Dyadic Encoding}
+
+An IEEE-754 \bfsixteen{} value is represented by a 16-bit word $w \in \{0,\dots,65535\}$ with sign bit $s = \lfloor w/2^{15}\rfloor \in \{0,1\}$, biased exponent $e_{\mathrm{raw}} = \lfloor w/2^7\rfloor \bmod 256$, and 7-bit fraction $f = w \bmod 128$.
+In \leanid{MuonCert/OrderedField.lean}, a finite normal \bfsixteen{} constant is packaged as a structure \leanid{Bf16Dyadic} carrying its raw 16-bit word $w$, signed significand $m \in [-255, 255]$, and power-of-two exponent $e \in \Z$, checked by \leanid{bf16DecodeValid}.
+We prove the universal soundness theorem \leanid{bf16DecodeValid\_sound}: whenever \leanid{bf16DecodeValid d = true}, $w < 65536$, $e_{\mathrm{raw}} \neq 255$ (strictly rejecting $\pm\infty$ and \texttt{NaN}), and $d.\leanid{toRat}$ equals the exact IEEE-754 rational value $(-1)^s (128+f) \cdot 2^{e_{\mathrm{raw}}-134}$ (or subnormal/zero when $e_{\mathrm{raw}}=0$).
+Because every coefficient in our eight schedules is encoded as a verified \leanid{Bf16Dyadic}, loading them into GPU \bfsixteen{} registers incurs \emph{zero} coefficient-rounding error.
+
+\subsection{Zero-Sampling-Gap Degree-5 Bernstein Enclosures}
+
+To certify continuous polynomial bounds $\forall x \in [l, u],\, L \le p(x) \le U$ without grid sampling or real analysis, we formalize the exact degree-5 Bernstein basis over any ordered field $K$ (\leanid{MuonCert/OddPolyBernstein.lean}).
+Writing $x = l + t(u - l)$ with $t \in [0,1]$ and $h = u - l$, the Taylor shift identity (\leanid{oddPoly\_shift\_expansion}) expands an odd quintic $p(x) = a x + b x^3 + c x^5$ into monomials $\sum_{k=0}^5 d_k t^k$.
+Multiplying by $10$ eliminates all denominators: the scaled Bernstein coefficients $B_k = 10 \beta_k$ satisfy the exact integer linear combinations
+\begin{align*}
+B_0 &= 10 d_0, & B_1 &= 10 d_0 + 2 d_1, & B_2 &= 10 d_0 + 4 d_1 + d_2, \\
+B_3 &= 10 d_0 + 6 d_1 + 3 d_2 + d_3, & B_4 &= 10 d_0 + 8 d_1 + 6 d_2 + 4 d_3 + 2 d_4, & B_5 &= 10 \sum_{j=0}^5 d_j.
+\end{align*}
+By \leanid{bernstein5\_partition\_of\_unity} and \leanid{bernstein5\_monomial\_identity}, we have
+\begin{equation}\label{eq:bernstein-id}
+10\, p(l + h t) = \sum_{k=0}^5 \binom{5}{k} t^k (1-t)^{5-k} B_k, \qquad \sum_{k=0}^5 \binom{5}{k} t^k (1-t)^{5-k} = 1.
+\end{equation}
+Since each weight $\binom{5}{k} t^k (1-t)^{5-k} \ge 0$ for $t \in [0,1]$, checking $10 L \le B_k \le 10 U$ for $k = 0,\dots,5$ universally implies $L \le p(x) \le U$ for every $x \in [l,u]$ (\leanid{bernstein5\_bounds\_sound}).
+Adaptive dyadic bisection at midpoint $(l+u)/2$ up to depth $d$ (\leanid{checkStepEnclosure}) is bridged universally via \leanid{checkStepEnclosure\_sound}.
+
+To model \bfsixteen{} rounding perturbations across $K$ steps, we define the inductive reachability relation \leanid{PerturbedReachable K sched rho x0 xK}: starting at $x_0$, each step $t$ applies $x_t = p_t(x_{t-1}) + \xi_t$ for an arbitrary adversarial perturbation $\xi_t \in [-\rho, \rho]$.
+The recursive rational checker \leanid{checkPerturbedSchedule} verifies $p_t([l_{t-1}, u_{t-1}]) \subseteq [l_t + \rho, u_t - \rho]$ at every step, bridged universally to \leanid{PerturbedReachable} by \leanid{checkPerturbedSchedule\_sound}.
+Similarly, for blowup counterexamples on unbounded rays $[r_0, \infty)$, Taylor expansion at $r$ with $h = 1$ proves that if $p(r) \ge r_{\mathrm{next}}$ and all five higher Taylor coefficients $d_1, \dots, d_5$ at $r$ are nonnegative, then $p(x) \ge r_{\mathrm{next}}$ for all $x \ge r$ (\leanid{oddPoly\_ray\_lower\_sound}, \leanid{checkRayStep\_sound}, \leanid{checkRayBlowup\_sound}).
+
+\section{Single-Step Minimax Optimality and Universal Lower Bounds}
+
+We begin with exact single-step approximation theory over an arbitrary ordered field $K$ (\leanid{MuonCert/ChebyshevMinimax.lean}).
+
+\begin{theorem}[Pure-Algebraic Global Minimax Optimality of Odd Cubics]\label{thm:cubic-minimax}
+Let $K$ be any ordered field, $0 < a < b$ in $K$, and $e > 0$ satisfy $3 e^2 = a^2 + ab + b^2$.
+Set $D = 2 e^3 + a b (a + b)$, $\alpha = 6 e^2 / D$, $\beta = -\alpha / (3 e^2) = -2 / D$, $\delta = (2 e^3 - a b (a + b)) / D$, and $p^*(x) = \alpha x + \beta x^3$.
+Then (\leanid{cans\_cubic\_global\_minimax\_exact}):
+\begin{enumerate}
+\item $0 < \delta < 1$ and $a < e < b$;
+\item for every $x \in [a,b]$, $1 - \delta \le p^*(x) \le 1 + \delta$;
+\item for every odd cubic $q(x) = c_1 x + c_3 x^3$ over $K$ and every $M \in K$, if $1 - M \le q(x) \le 1 + M$ for all $x \in [a,b]$, then $\delta \le M$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+Positivity of $\delta$ reduces via $27((2 e^3)^2 - a^2 b^2 (a+b)^2) = 4 (a^2+ab+b^2)^3 - 27 a^2 b^2 (a+b)^2$ to the exact algebraic discriminant factorization (\leanid{cans\_cubic\_disc\_identity})
+\[
+4 (a^2 + ab + b^2)^3 - 27 a^2 b^2 (a+b)^2 = (a - b)^2 \bigl(2(a+b)^2 + ab\bigr)^2 > 0.
+\]
+The continuous enclosure follows from two exact polynomial factorizations:
+\[
+p^*(x) - (1 - \delta) = \frac{2}{D}(x - a)(b - x)(x + a + b) \ge 0, \qquad
+(1 + \delta) - p^*(x) = \frac{2}{D}(e - x)^2 (x + 2e) \ge 0.
+\]
+For global optimality, suppose $M < \delta$ for some $q(x) = c_1 x + c_3 x^3$.
+Writing $p^*(x) - q(x) = x r(x^2)$ where $r(u) = (\alpha - c_1) + (\beta - c_3) u$ is affine in $u$, equioscillation at $a < e < b$ yields $r(a^2) < 0$, $r(e^2) > 0$, and $r(b^2) < 0$.
+Since $a^2 < e^2 < b^2$, the exact affine identity
+\[
+(b^2 - a^2) r(e^2) = (b^2 - e^2) r(a^2) + (e^2 - a^2) r(b^2)
+\]
+gives a strictly positive left-hand side and a strictly negative right-hand side, a contradiction.
+No intermediate value theorem or real completeness is used.
+\end{proof}
+
+For degree-5 odd polynomials $q(x) = a x + b x^3 + c x^5$, no closed-form radical expression exists for the optimal equioscillation nodes.
+Instead, we prove a universal Chebyshev--Vandermonde lower-bound theorem applicable to any ordered quadruple $0 < z_0 < z_1 < z_2 < z_3$.
+
+\begin{theorem}[Universal Single-Step Odd-Quintic Lower Bounds]\label{thm:quintic-lb}
+Let $0 < z_0 < z_1 < z_2 < z_3$ in any ordered field $K$, set $u_i = z_i^2$, and define positive Lagrange-divided-difference weights
+\[
+w_i = \frac{1}{z_i \prod_{j \neq i} |u_i - u_j|} > 0, \qquad i \in \{0,1,2,3\}.
+\]
+Then for every odd quintic $q(x) = a x + b x^3 + c x^5$ over $K$ (\leanid{quintic\_chebyshev\_lower\_bound}):
+\begin{enumerate}
+\item $-w_0 q(z_0) + w_1 q(z_1) - w_2 q(z_2) + w_3 q(z_3) = 0$;
+\item if $|q(z_i) - 1| \le M$ for $i = 0,1,2,3$, then
+\[
+\frac{w_0 - w_1 + w_2 - w_3}{w_0 + w_1 + w_2 + w_3} \le M.
+\]
+\end{enumerate}
+Instantiating the division-free rational witness checker (\leanid{checkQuinticChebyshevLB\_sound}) proves:
+\begin{itemize}
+\item On $[1/100, 1]$ (witness $(1/100, 321/1000, 814/1000, 1)$): no odd quintic achieves uniform error below $91739/100000 = 0.91739$ (\leanid{quintic\_minimax\_lb\_1e2}).
+\item On $[1/1000, 1]$ (witness $(1/1000, 319/1000, 814/1000, 1)$): no odd quintic achieves uniform error below $99135/100000 = 0.99135$ (\leanid{quintic\_minimax\_lb\_1e3}).
+\end{itemize}
+\end{theorem}
+
+\begin{remark}
+Both lower bounds are strict universal lower bounds (not claimed to attain the exact continuous minimax value, though high-precision Remez computation places the true continuous optima at $\approx 0.9173953$ and $\approx 0.9913520$, within $6 \times 10^{-6}$).
+They quantify why single-step quintics inevitably leave tiny singular values far below $1$, necessitating multi-step composition.
+\end{remark}
+
+\begin{proposition}[Additive-Noise Sign-Flip Barrier]\label{prop:sign-flip}
+In any ordered field $K$, if $\rho \ge 0$ and $p(\varepsilon) < \rho$, then the admissible perturbation $\xi = -\rho \in [-\rho, \rho]$ satisfies $p(\varepsilon) + \xi < 0$ (\leanid{additive\_noise\_sign\_flip\_barrier}).
+\end{proposition}
+
+Proposition~\ref{prop:sign-flip} explains a fundamental \bfsixteen{} constraint: for $\varepsilon = 10^{-4}$ with first-step slope $a_1 \approx 8$, $p_1(\varepsilon) \approx 8 \times 10^{-4} < 2^{-9} \approx 1.95 \times 10^{-3}$, so an additive per-step noise budget of $\rho = 2^{-9}$ can invert the sign of the smallest singular value on step~1.
+Accordingly, our extreme ill-conditioning schedule R8 ($\varepsilon = 10^{-4}$) certifies perturbation stability at $\rho = 2^{-12} \approx 2.44 \times 10^{-4} < p_1(10^{-4})$.
+
+\section{Certified \texttt{bfloat16} Schedules and Polar Express Blowup Counterexamples}
+
+Offline schedule synthesis initializes multi-step odd quintics via high-precision rational Remez exchange on progressively contracted intervals, followed by discrete IEEE-754 \bfsixteen{} lattice search that minimizes the worst-case perturbed envelope $[l_K, u_K]$ over $[\varepsilon, 1 + \eta_0]$ under per-step additive perturbations $|\xi_t| \le \rho$.
+Only the resulting exact \bfsixteen{} certificates and step-wise rational enclosures enter the formal verification chain.
+
+\begin{theorem}[Hardware-Exact \texttt{bfloat16} Schedules and Perturbed Forward-Invariance]\label{thm:bf16-certs}
+All 38 odd-quintic polynomials across the eight schedules R1--R8 (Table~\ref{tab:schedules}, exact \bfsixteen{} hex words in Appendix~\ref{app:hex}) consist exclusively of finite exact IEEE-754 \bfsixteen{} dyadic rationals (\leanid{all\_eight\_schedules\_bf16\_hardware\_exact}, \leanid{allBf16Valid\_sound}).
+Moreover, over every ordered field $K$, every initial singular value $x_0 \in [\varepsilon, 1 + \eta_0]$, and every adversarial per-step perturbation sequence $|\xi_t| \le \rho$, every reachable terminal state $x_K$ satisfies $l_K \le x_K \le u_K$ as listed in Table~\ref{tab:schedules} (\leanid{cert\_bf16\_*}).
+Additionally, for R1, R3, and R5, global zero-blowup safety holds across the entire interval $[0, 1 + \eta_0]$:
+\begin{itemize}
+\item R1 on $[0, 1]$ ($\rho=0$): $x_5 \in [0, 283/250] = [0, 1.132]$ (\leanid{cert\_bf16\_k5\_eps1e3\_clean\_global\_safe});
+\item R3 on $[0, 1.05]$ ($\rho=2^{-9}$): $x_5 \in [-103/250, 5/4] = [-0.412, 1.250]$ (\leanid{cert\_bf16\_k5\_eps1e3\_eta5\_global\_safe});
+\item R5 on $[0, 1.10]$ ($\rho=2^{-7}$): $x_5 \in [-493/1000, 1009/1000] = [-0.493, 1.009]$ (\leanid{cert\_bf16\_k5\_eps1e2\_eta10\_global\_safe}).
+\end{itemize}
+\end{theorem}
+
+\begin{table}[htbp]
+\centering
+\caption{All eight Lean 4.37.0 certified IEEE-754 \bfsixteen{} schedules (zero coefficient rounding loss), exact rational terminal enclosures $[l_K, u_K]$, and Lean-certified PEP multiplicative overhead bounds $c_+/c_-$ (Section~\ref{sec:pep}).}
+\label{tab:schedules}
+\small
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{ID} & $K$ & $\varepsilon$ & $\eta_0$ & $\rho$ & \textbf{Exact Rational $[l_K, u_K]$} & \textbf{Decimal $[l_K, u_K]$} & \textbf{Cert.\ $c_+/c_-$} \\
+\midrule
+R1 & 5 & $10^{-3}$ & $0\%$ & $0$ & $[8693/10000,\; 1411/1250]$ & $[0.8693,\; 1.1288]$ & $\le 1.299$ \\
+R2 & 5 & $10^{-3}$ & $2\%$ & $2^{-9}$ & $[477/625,\; 3057/2500]$ & $[0.7632,\; 1.2228]$ & $\le 1.603$ \\
+R3 & 5 & $10^{-3}$ & $5\%$ & $2^{-9}$ & $[7471/10000,\; 12497/10000]$ & $[0.7471,\; 1.2497]$ & $\le 1.673$ \\
+R4 & 5 & $10^{-3}$ & $10\%$ & $2^{-9}$ & $[73/100,\; 12581/10000]$ & $[0.7300,\; 1.2581]$ & $\le 1.724$ \\
+R5 & 5 & $10^{-2}$ & $10\%$ & $2^{-7}$ & $[9917/10000,\; 2521/2500]$ & $[0.9917,\; 1.0084]$ & $\le 1.017$ \\
+R6 & 4 & $10^{-2}$ & $5\%$ & $2^{-8}$ & $[4859/5000,\; 257/250]$ & $[0.9718,\; 1.0280]$ & $\le 1.058$ \\
+R7 & 3 & $10^{-1}$ & $10\%$ & $2^{-6}$ & $[983/1000,\; 1017/1000]$ & $[0.9830,\; 1.0170]$ & $\le 1.035$ \\
+R8 & 6 & $10^{-4}$ & $5\%$ & $2^{-12}$ & $[1851/5000,\; 1573/1000]$ & $[0.3702,\; 1.5730]$ & $\le 4.250$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+In sharp contrast, exact \bfsixteen{} rounding of the published 5-step Polar Express schedules \cite{Amsel2025PolarExpress} destroys overshoot safety even under zero per-step rounding noise ($\rho = 0$).
+
+\begin{theorem}[Universal Ray-Blowup Counterexamples for \texttt{bfloat16} Polar Express and Keller Jordan Alignment Deficit]\label{thm:ray-blowup}
+Let $P_5^{\mathrm{PE,raw}}$, $P_5^{\mathrm{PE,1.01}}$, and $P_5^{\mathrm{KJ}}$ denote the exact 5-step scalar polynomial compositions obtained by IEEE-754 round-to-nearest-ties-to-even \bfsixteen{} conversion of the published 5-step Polar Express (unpadded and $1.01$-padded \cite{Amsel2025PolarExpress}) and Keller Jordan \cite{Jordan2024Muon} coefficients.
+Over every ordered field $K$ (with zero per-step noise, $\rho = 0$):
+\begin{enumerate}
+\item \textbf{Unpadded \bfsixteen{} Polar Express blowup} (\leanid{polar\_express\_unpadded\_bf16\_ray\_blowup}): for every $x \ge 1003/1000 = 1.003$,
+\[
+P_5^{\mathrm{PE,raw}}(x) \ge 10^9.
+\]
+\item \textbf{$1.01$-padded \bfsixteen{} Polar Express blowup} (\leanid{polar\_express\_pad101\_bf16\_ray\_blowup}): for every $x \ge 1009/1000 = 1.009$,
+\[
+P_5^{\mathrm{PE,1.01}}(x) \ge 10^{10}.
+\]
+\item \textbf{\bfsixteen{} Keller Jordan small-singular-value deficit} (\leanid{keller\_jordan\_bf16\_low\_alignment\_1e3}): at $x_0 = 1/1000$,
+\[
+P_5^{\mathrm{KJ}}(1/1000) \le \frac{298}{625} = 0.4768 \qquad (\text{error } \delta \ge 0.5232).
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+For parts (1) and (2), \leanid{checkRayBlowup\_sound} verifies a 5-step monotone lower-bound chain $r_0 \to r_1 \to \dots \to r_5$ where all five positive Taylor derivatives at each $r_t$ are nonnegative:
+\begin{align*}
+\text{Unpadded: } & \frac{1003}{1000} \to \frac{10047}{5000} \to \frac{10267}{5000} \to \frac{15309}{5000} \to 76 \to 10^9, \\
+\text{$1.01$-padded: } & \frac{1009}{1000} \to \frac{20189}{10000} \to \frac{1311}{625} \to \frac{837}{250} \to 123 \to 10^{10}.
+\end{align*}
+Because $123^5 \approx 2.8 \times 10^{10}$ and $c_5 = 107/256 > 0$, step~5 surges past $10^{10}$ for every $x \ge 1.009$.
+Part (3) follows from \leanid{checkPerturbedSchedule\_sound} on the singleton $[1/1000, 1/1000]$.
+\end{proof}
+
+\begin{remark}[Scope of Theorem~\ref{thm:ray-blowup}]
+Theorem~\ref{thm:ray-blowup} applies specifically to the \bfsixteen{}-quantized coefficients of the published 5-step Polar Express schedule when an initial singular value exceeds $1.003$ (unpadded) or $1.009$ ($1.01$-padded).
+Evaluating Polar Express in FP32 coefficients or guaranteeing $\opnorm{X_0} \le 1$ (e.g., via Frobenius normalization $\hat{s} = \fnorm{M}$, which however shrinks all singular values by up to $\sqrt{r}$ and degrades conditioning) avoids this overshoot ray.
+Conversely, when fast power-iteration norm estimates introduce even $1\%$--$5\%$ overshoot in \bfsixteen{} kernels, our schedules R2--R8 provide formally certified forward-invariant basins with zero blowup.
+\end{remark}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_bf16_curves.pdf}
+\caption{Scalar polar approximation curves $P_K(x)$ in exact \bfsixteen{} arithmetic: (a) clean regime on $[10^{-3}, 1]$, where R1 attains certified $\delta \le 0.1307$; (b) overshoot-hardened schedules R5 ($K=5, \eta_0=10\%$) and R6 ($K=4, \eta_0=5\%$, $20\%$ fewer FLOPs) on $[10^{-2}, 1.10]$.}
+\label{fig:curves}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.76\textwidth]{figures/fig2_blowup_basin.pdf}
+\caption{Certified spectral-overshoot stability basin above $x_0 = 1.000$. Both \bfsixteen{} Polar Express variants blow up past $10^9$ at $x_0 = 1.003$ (unpadded) and $10^{10}$ at $x_0 = 1.009$ ($1.01$-padded), whereas R3 and R5 remain strictly enclosed across their certified basins ($\eta_0 = 5\%$ and $10\%$).}
+\label{fig:blowup}
+\end{figure}
+
+\section{Nonconvex Spectral-Smoothness PEP and Exact Zero-Gap Tightness}\label{sec:pep}
+
+We now connect certified polynomial enclosures $[c_-, c_+]$ directly to nonconvex optimization convergence in \leanid{MuonCert/NonconvexPEP.lean}.
+
+\subsection{Universal Tail Leakage and SVD Nuclear-Norm Alignment}
+
+In Muon, if $G = U \operatorname{diag}(\sigma_1,\dots,\sigma_r) V^\top$ with $0 \le \sigma_i \le s$ and the approximate polar update is $O = U \operatorname{diag}(P(\sigma_1/s),\dots,P(\sigma_r/s)) V^\top$, then $\langle G, O \rangle = \sum_{i=1}^r \sigma_i P(\sigma_i/s)$ and $\nucnorm{G} = \sum_{i=1}^r \sigma_i$.
+
+\begin{proposition}[Tail Leakage and SVD Alignment]\label{prop:svd-align}
+Let $K$ be any ordered field and $P : K \to K$.
+\begin{enumerate}
+\item \textbf{Quadratic tail leakage} (\leanid{quadratic\_tail\_leakage\_universal}): if $P(x) \ge c_-$ on $[\varepsilon, 1]$ and $P(x) \ge \alpha x$ on $[0, \varepsilon]$ with $\alpha > 0$, then for every $x \in [0, 1]$,
+\[
+x P(x) \ge c_- x - \frac{c_-^2}{4 \alpha}.
+\]
+\item \textbf{Condition-bounded spectrum} (\leanid{svd\_alignment\_condition\_bounded}): if $P(x) \ge c_-$ on $[\varepsilon, 1]$ and every $\sigma_i \in \{0\} \cup [\varepsilon s, s]$ ($s > 0$), then $\sum_i \sigma_i P(\sigma_i/s) \ge c_- \sum_i \sigma_i$.
+\item \textbf{Arbitrary spectrum} (\leanid{svd\_alignment\_arbitrary\_spectrum}): if $x P(x) \ge c_- x - \tau$ on $[0,1]$ and $0 \le \sigma_i \le s$ for $i=1,\dots,r$, then $\sum_i \sigma_i P(\sigma_i/s) \ge c_- \sum_i \sigma_i - r \tau s$.
+\end{enumerate}
+\end{proposition}
+
+\subsection{Inexact Muon and Momentum-Muon Nonconvex PEP Bounds}
+
+Consider a spectral-$L$-smooth nonconvex objective $f$ bounded below by $f_*$, meaning
+\[
+f(W_{k+1}) \le f(W_k) + \langle G_k, W_{k+1} - W_k \rangle + \frac{L}{2} \opnorm{W_{k+1} - W_k}^2.
+\]
+For an inexact $(c_-, c_+)$-polar step $W_{k+1} = W_k - \eta O_k$ satisfying $\langle G_k, O_k \rangle \ge c_- \nucnorm{G_k}$ (Proposition~\ref{prop:svd-align}) and $\opnorm{O_k} \le c_+$ (Theorem~\ref{thm:bf16-certs}), the per-step descent inequality reads
+\begin{equation}\label{eq:inexact-descent}
+f(W_{k+1}) \le f(W_k) - \eta c_- \nucnorm{G_k} + \frac{L \eta^2 c_+^2}{2}.
+\end{equation}
+We package \eqref{eq:inexact-descent} and its positivity invariants into \leanid{InexactMuonTrajectory K}, proved non-vacuous via \leanid{inexactMuonTrajectory\_inhabited} over \leanid{QField}.
+
+\begin{theorem}[Inexact Muon Nonconvex Descent and Certified Polar Penalty]\label{thm:inexact-pep}
+For any ordered field $K$, any \leanid{tr : InexactMuonTrajectory K}, and any horizon $T \ge 1$ with $\Delta_0 = f_0 - f_*$:
+\begin{enumerate}
+\item (\leanid{inexact\_muon\_descent\_telescope}) There exists an iterate $k < T$ satisfying
+\[
+\nucnorm{G_k} \le \frac{\Delta_0}{T \eta c_-} + \frac{L \eta c_+^2}{2 c_-}.
+\]
+\item (\leanid{inexact\_muon\_optimal\_stepsize\_rate}) If $R > 0$ satisfies $R^2 = 2 L \Delta_0 / T$ and $\eta = R / (L c_+)$, then there exists $k < T$ satisfying
+\[
+\nucnorm{G_k} \le \frac{c_+}{c_-} R = \frac{c_+}{c_-} \sqrt{\frac{2 L \Delta_0}{T}}.
+\]
+\end{enumerate}
+Moreover, the eight certified \bfsixteen{} schedules R1--R8 satisfy the exact ratio upper bounds $c_+/c_-$ recorded in Table~\ref{tab:schedules} (\leanid{bf16\_*\_pep\_penalty}), achieving $c_+/c_- \le 1.017$ for R5 ($1.7\%$ overhead relative to exact SVD), $1.035$ for 3-step R7 ($40\%$ fewer FLOPs), and $1.058$ for 4-step R6 ($20\%$ fewer FLOPs).
+\end{theorem}
+
+For EMA Momentum-Muon ($M_k = \beta M_{k-1} + (1 - \beta) G_k$, residual $E_k = M_k - G_k$, $0 \le \beta < 1$), we model the standard spectral-$L$-smooth residual recurrence $\nucnorm{E_{k+1}} \le \beta \nucnorm{E_k} + \beta L \eta c_+$ and momentum-aligned descent
+\[
+f_{k+1} \le f_k - \eta c_- \nucnorm{G_k} + \eta (c_- + c_+) \nucnorm{E_k} + \frac{L \eta^2 c_+^2}{2}
+\]
+via \leanid{MomentumMuonTrajectory K} (explicitly inhabited by \leanid{momentumMuonTrajectory\_inhabited}).
+
+\begin{theorem}[Momentum-Muon Lyapunov Descent]\label{thm:mom-pep}
+For any \leanid{tr : MomentumMuonTrajectory K} and any $T \ge 1$, the exact Lyapunov potential $\Phi_k = (f_k - f_*) + \frac{\eta(c_- + c_+)}{1 - \beta} \nucnorm{E_k}$ yields an iterate $k < T$ satisfying (\leanid{momentum\_muon\_lyapunov\_descent}):
+\[
+\nucnorm{G_k} \le \frac{\Delta_0}{T \eta c_-} + \frac{L \eta c_+^2}{2 c_-} + \frac{c_- + c_+}{c_- (1 - \beta)} \left(\frac{\nucnorm{E_0}}{T} + \beta L \eta c_+\right).
+\]
+\end{theorem}
+
+\subsection{Exact Zero-Gap 1D $F_{-L,L}$ PEP Bound for SignGD / Rank-1 Muon}
+
+Standard nonconvex descent lemmas (such as Theorem~\ref{thm:inexact-pep} at $c_- = c_+ = 1$) give $\min_{k < T} |g_k| \le \sqrt{2 L \Delta_0 / T}$, ignoring both the exact two-point $L$-smooth interpolation inequality of Taylor, Hendrickx, and Glineur \cite{Taylor2017PEP} and the terminal descent lower bound $g_T^2 / (2L) \le f_T - f_*$.
+For 1D $L$-smooth nonconvex functions $F_{-L,L}$ under exact signed steps $x_{k+1} = x_k - \eta u_k$ ($u_k^2 = 1$, $g_k u_k = |g_k|$, corresponding to SignGD or rank-1 exact Muon), we formalize the exact trajectory structure \leanid{ExactSignGD1D K} encoding:
+\begin{align}
+f_k - f_{k+1} &\ge \frac{1}{2}(g_k + g_{k+1})(x_k - x_{k+1}) - \frac{L}{4}(x_k - x_{k+1})^2, \label{eq:pep-interp} \\
+|g_k - g_{k+1}| &\le L |x_k - x_{k+1}|, \qquad
+\frac{g_k^2}{2L} \le f_k - f_*. \label{eq:pep-lip-lb}
+\end{align}
+
+\begin{theorem}[Exact Zero-Gap 1D $F_{-L,L}$ PEP Upper and Matching Lower Bound]\label{thm:zero-gap-1d}
+Let $K$ be any ordered field and $T \in \N$.
+\begin{enumerate}
+\item \textbf{Upper bound} (\leanid{oned\_signgd\_zero\_gap\_pep\_upper}): for any \leanid{tr : ExactSignGD1D K} and any $m_* > 0$ with optimal stepsize $\eta = 2 m_* / L$ and initial suboptimality
+\[
+f_0 - f_* \le \frac{2T + 1}{2 L} m_*^2 \qquad \Longleftrightarrow \qquad m_* \ge \sqrt{\frac{2 L \Delta_0}{2T + 1}},
+\]
+there exists $k \in \{0, \dots, T\}$ such that $|g_k| \le m_*$.
+\item \textbf{Matching lower bound for every $T \ge 0$} (\leanid{oned\_signgd\_zero\_gap\_sawtooth\_lower}): for every $L > 0$ and $m_* > 0$ in $K$, there exists an explicit trajectory \leanid{tr : ExactSignGD1D K} with $\eta = 2 m_* / L$, exact equality $f_0 - f_* = \frac{2T + 1}{2L} m_*^2$, and $|g_k| = m_*$ for all $0 \le k \le T$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}[Proof sketch]
+For the upper bound, either some step $k < T$ has $g_k g_{k+1} \le 0$, in which case $|g_k| + |g_{k+1}| = |g_k - g_{k+1}| \le L \eta = 2 m_*$ forces $\min(|g_k|, |g_{k+1}|) \le m_*$; or else $g_k g_{k+1} > 0$ for every $k < T$.
+In the latter case, if $|g_k| > m_*$ for all $k \le T$, then $(g_k + g_{k+1}) u_k = |g_k| + |g_{k+1}| > 2 m_*$, so \eqref{eq:pep-interp} gives $f_k - f_{k+1} > \eta m_* - L \eta^2 / 4 = m_*^2 / L$ for each of the $T$ steps.
+Summing with the strict terminal bound $f_T - f_* \ge g_T^2/(2L) > m_*^2/(2L)$ gives $f_0 - f_* > (2T + 1) m_*^2 / (2L)$, contradicting the hypothesis.
+
+For the matching lower bound, set $\eta = 2 m_* / L$, $x_k = -k \eta$, $u_k = 1$, $f_* = 0$, $g_k = m_*$ for $k \le T$ ($g_k = 0$ for $k > T$), and $f_k = (T - k) m_*^2 / L + m_*^2 / (2L)$ for $k \le T$ ($f_k = m_*^2 / (2L)$ for $k > T$).
+Every axiom \eqref{eq:pep-interp}--\eqref{eq:pep-lip-lb} holds for all $k \in \N$ (at the transition $k = T$, $(m_* + 0)\eta/2 - L \eta^2/4 = 0 = f_T - f_{T+1}$ and $|m_* - 0| = m_* \le 2 m_*$), proving an exact zero duality gap across every finite horizon $T \ge 0$.
+\end{proof}
+
+As shown in Figure~\ref{fig:pep}, Theorem~\ref{thm:zero-gap-1d} sharpens the classical descent-lemma rate $\sqrt{2L\Delta_0/T}$ by an exact factor $\sqrt{(2T+1)/T} \to \sqrt{2}$ (and $\sqrt{3}\times$ at $T = 1$) while proving that no constant-stepsize 1D $F_{-L,L}$ analysis can improve $\sqrt{2 L \Delta_0 / (2T + 1)}$ by even a single ulp.
+Extending this exact zero-gap interpolation analysis from 1D / rank-1 trajectories (\leanid{ExactSignGD1D}) to general multi-dimensional spectral-norm smoothness remains an open problem.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_pep_rates.pdf}
+\caption{(a) Exact zero-gap 1D $F_{-L,L}$ PEP bound $\sqrt{2L\Delta_0/(2T+1)}$ (Theorem~\ref{thm:zero-gap-1d}) versus the classical descent lemma $\sqrt{2L\Delta_0/T}$, with explicit matching lower-bound witnesses; (b) Lean-certified inexact Muon PEP overhead bounds $c_+/c_-$ from Table~\ref{tab:schedules}.}
+\label{fig:pep}
+\end{figure}
+
+\section{Multi-Chain Zero-Float Verification and Empirical \texttt{bfloat16} Benchmarks}\label{sec:empirical}
+
+\subsection{Four Independent Verification Chains and Adversarial Tamper Tests}
+
+To eliminate single-implementation trust, every certificate artifact is independently verified by four distinct toolchains:
+\begin{enumerate}
+\item \textbf{Lean 4.37.0 kernel (\leanid{MuonCert}):} zero Mathlib, zero \leanid{sorry}, zero \leanid{native\_decide}; \leanid{MuonCert/Audit.lean} executes \leanid{\#print axioms} on all 157/157 public theorems (52 axiom-free; remaining 105 depend strictly on a subset of \leanid{\{propext, Classical.choice, Quot.sound\}}).
+\item \textbf{Python stdlib zero-float verifier (\leanid{verifiers/python/verify\_muon\_certs.py}):} AST-audited for zero float literals, zero \leanid{float()} calls, and zero floating-point imports; re-verifies all 8/8 \bfsixteen{} hex schedules against \leanid{BF16Certificates.lean}, both ray-blowups, the Keller Jordan witness, both Chebyshev lower bounds, and 51/51 zero-gap sawtooth witnesses in exact \leanid{fractions.Fraction}.
+\item \textbf{Strict C99 \leanid{-Werror} verifier (\leanid{verifiers/c99/verify\_muon\_certs.c}):} zero \leanid{float}/\leanid{double} types; uses exact GCD-reduced \leanid{\_\_int128} rationals to cross-check \bfsixteen{} bit-decoding, both ray-blowups, and 101/101 zero-gap PEP witnesses.
+\item \textbf{Pure-stdlib Julia verifier} (\leanid{verifiers/}\allowbreak\leanid{julia/}\allowbreak\leanid{verify\_muon\_certs.jl}): zero-float \leanid{Rational\{BigInt\}} cross-check of \bfsixteen{} hex decoding, Bernstein enclosures, ray-blowups, and Chebyshev lower bounds.
+\end{enumerate}
+In addition, an adversarial negative tamper suite (\leanid{verifiers/python/test\_negative\_tamper.py}) verifies that 9/9 intentional corruptions (tightened envelope, 1-ULP \bfsixteen{} hex bit flip, inflated noise budget $\rho$, forged blowup at $x_0 = 1$, overstated Chebyshev bound $0.92$, non-finite \leanid{NaN}/\leanid{Inf} bit patterns) are strictly rejected.
+
+\subsection{Empirical Bit-Exact \texttt{bfloat16} Matrix and MLP Benchmarks}
+
+Separately from the formal proofs above, \leanid{experiments/eval\_bf16\_empirical.py} simulates bit-exact IEEE-754 \bfsixteen{} Tensor-Core Newton--Schulz matrix iteration (FP32 accumulation followed by bit-exact round-to-nearest-ties-to-even \bfsixteen{} casts after each GEMM and coefficient load).
+
+\subsubsection{$48 \times 48$ Ill-Conditioned Matrix Polar Benchmark}
+Across 100 random orthogonal-factorized $48 \times 48$ matrices per regime with geometrically spaced singular values in $[\varepsilon, 1]$ scaled by $1 + \eta_0$, Table~\ref{tab:empirical} reports the blowup rate ($\opnorm{U U^\top - I} > 5$ or non-finite entries) and median orthogonality error $\opnorm{U U^\top - I}$.
+The empirical outcomes mirror Theorem~\ref{thm:ray-blowup} and Theorem~\ref{thm:bf16-certs}:
+\begin{itemize}
+\item At $\eta_0 = 0\%$ ($\kappa = 10^3$), R1 (\emph{Ours BF16-Clean}) achieves median $\opnorm{U U^\top - I} = 0.2820$, improving on $1.01$-padded Polar Express ($0.3446$) by $18.2\%$, unpadded Polar Express ($0.8584$) by $3.0\times$, and Keller Jordan ($0.8039$) by $2.85\times$.
+\item At just $\eta_0 = 2\%$ overshoot ($\kappa = 10^3$), \emph{both} unpadded and $1.01$-padded Polar Express suffer $100\%$ blowup (as do clean $\eta_0 = 0\%$ schedules), whereas R3 (\emph{Ours BF16-Robust-5\%}) achieves $0\%$ blowup and median error $0.5497$ (improving on Keller Jordan's $0.7924$).
+\item At $\kappa = 10^2$ with $\eta_0 = 5\%$--$10\%$, R5 (\emph{Ours BF16-$\varepsilon 10^{-2}$-10\%}) achieves $0\%$ blowup and median error $0.0091$--$0.0099$ (over $56\times$ tighter than Keller Jordan's $0.5547$--$0.5578$), and 4-step R6 achieves $0.0504$ at $\eta_0 = 5\%$ with $20\%$ fewer GEMMs.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Empirical bit-exact \bfsixteen{} $48 \times 48$ matrix polar benchmark (100 trials/regime; non-formal empirical validation). Each cell shows blowup percentage / median orthogonality error $\opnorm{U U^\top - I}$.}
+\label{tab:empirical}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Method (BF16 GEMM)} & $\kappa 10^3, \eta_0 0\%$ & $\kappa 10^3, \eta_0 2\%$ & $\kappa 10^3, \eta_0 5\%$ & $\kappa 10^2, \eta_0 5\%$ & $\kappa 10^2, \eta_0 10\%$ \\
+\midrule
+Keller Jordan (5-step) & $0\% / 0.8039$ & $0\% / 0.7924$ & $0\% / 0.7770$ & $0\% / 0.5547$ & $0\% / 0.5578$ \\
+Polar Express raw (5-step) & $0\% / 0.8584$ & $100\% / \infty$ & $100\% / \infty$ & $100\% / \infty$ & $100\% / \infty$ \\
+Polar Express 1.01-pad (5-step) & $0\% / 0.3446$ & $100\% / \infty$ & $100\% / \infty$ & $100\% / \infty$ & $100\% / \infty$ \\
+Ours R1 Clean (5-step) & $\mathbf{0\% / 0.2820}$ & $100\% / \infty$ & $100\% / \infty$ & $100\% / \infty$ & $100\% / \infty$ \\
+Ours R3 Robust-5\% (5-step) & $0\% / 0.5572$ & $\mathbf{0\% / 0.5497}$ & $\mathbf{0\% / 0.5567}$ & $0\% / 0.5422$ & $100\% / \infty$ \\
+Ours R5 $\varepsilon 10^{-2}$-10\% (5-step) & $0\% / 0.9329$ & $0\% / 0.9295$ & $0\% / 0.9258$ & $\mathbf{0\% / 0.0091}$ & $\mathbf{0\% / 0.0099}$ \\
+Ours R6 Fast-4 (4-step) & $0\% / 0.9798$ & $0\% / 0.9789$ & $0\% / 0.9769$ & $0\% / 0.0504$ & $100\% / \infty$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsubsection{Bit-Exact \texttt{bfloat16} Muon MLP Training under 4\% Spectral-Norm Jitter}
+We train a 2-layer $\tanh$ teacher--student MLP ($32 \to 48 \to 32$, input covariance condition number $100$) for 120 Muon steps ($\mathrm{lr} = 0.04$, $\beta = 0.9$) using a $4\%$ spectral-norm underestimation jitter (reflecting lightweight power-iteration estimates).
+As illustrated in Figure~\ref{fig:empirical}, $1.01$-padded \bfsixteen{} Polar Express immediately diverges to \texttt{NaN} on step~1, whereas all three of our overshoot-hardened schedules (R3, R5, and 4-step R6) converge smoothly with zero blowup to final MSE $5.64 \times 10^{-4}$--$6.29 \times 10^{-4}$ (comparable to Keller Jordan's $4.99 \times 10^{-4}$ on this modest-scale MLP, while R5 and R6 deliver up to $60\times$ tighter polar orthogonality on ill-conditioned $48 \times 48$ matrices and R6 saves $20\%$ Newton--Schulz FLOPs).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.76\textwidth]{figures/fig4_empirical_bf16.pdf}
+\caption{Bit-exact \bfsixteen{} Muon training loss on a 2-layer $\tanh$ MLP under $4\%$ spectral-norm estimation jitter. $1.01$-padded Polar Express diverges to \texttt{NaN} at step~1, while R3, R5, and 4-step R6 converge stably.}
+\label{fig:empirical}
+\end{figure}
+
+\section{Conclusion}
+
+We have established a pure-kernel Lean 4.37.0 certification pipeline uniting hardware-exact IEEE-754 \bfsixteen{} Newton--Schulz schedules, exact ray-blowup counterexamples for \bfsixteen{}-rounded Polar Express, universal single-step cubic optimality and quintic Chebyshev lower bounds, and nonconvex spectral-smoothness PEP convergence bounds including an exact zero-gap 1D $F_{-L,L}$ rate.
+Two concrete directions remain open for future formalization: (i) extending the exact zero-gap interpolation theorem from 1D / rank-1 trajectories to multi-dimensional spectral-norm smoothness, and (ii) formally coupling matrix-level floating-point GEMM rounding bounds (including off-diagonal perturbation propagation in $X X^\top$) directly into the scalar additive noise parameter $\rho$.
+
+\appendix
+
+\section{Exact IEEE-754 \texttt{bfloat16} Coefficient Table}\label{app:hex}
+
+Table~\ref{tab:hex} lists the exact 16-bit IEEE-754 \bfsixteen{} hexadecimal encodings of all 38 polynomials across schedules R1--R8, matching \leanid{data/bf16\_schedules.json} and \leanid{lean/MuonCert/}\allowbreak\leanid{BF16Certificates.lean} bit-for-bit.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact IEEE-754 \bfsixteen{} hexadecimal encodings $(a_t, b_t, c_t)$ for schedules R1--R8 (zero rounding error on hardware).}
+\label{tab:hex}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcclcc@{}}
+\toprule
+\textbf{Schedule / Step} & $(a_t, b_t, c_t)$ \textbf{BF16 Hex} & \textbf{Exact Rationals} & \textbf{Schedule / Step} & $(a_t, b_t, c_t)$ \textbf{BF16 Hex} & \textbf{Exact Rationals} \\
+\midrule
+R1 Step 1 & \texttt{4107, c1bf, 418b} & $(135/16, -191/8, 139/8)$ & R5 Step 1 & \texttt{40be, c126, 409e} & $(95/16, -83/8, 79/16)$ \\
+R1 Step 2 & \texttt{4083, c036, 3f01} & $(131/32, -91/32, 129/256)$ & R5 Step 2 & \texttt{4078, c046, 3f24} & $(31/8, -99/32, 41/64)$ \\
+R1 Step 3 & \texttt{407f, c038, 3f08} & $(255/64, -23/8, 17/32)$ & R5 Step 3 & \texttt{4040, c00b, 3ee9} & $(3, -139/64, 233/512)$ \\
+R1 Step 4 & \texttt{404c, c012, 3ee5} & $(51/16, -73/32, 229/512)$ & R5 Step 4 & \texttt{4007, bfb8, 3eb8} & $(135/64, -23/16, 23/64)$ \\
+R1 Step 5 & \texttt{4015, bfdd, 3ee4} & $(149/64, -221/128, 57/128)$ & R5 Step 5 & \texttt{3ff2, bfa3, 3ec4} & $(121/64, -163/128, 49/128)$ \\
+\midrule
+R2 Step 1 & \texttt{4104, c1b9, 4183} & $(33/4, -185/8, 131/8)$ & R6 Step 1 & \texttt{40f5, c1a1, 4157} & $(245/32, -161/8, 215/16)$ \\
+R2 Step 2 & \texttt{4086, c044, 3f11} & $(67/16, -49/16, 145/256)$ & R6 Step 2 & \texttt{406a, c029, 3f01} & $(117/32, -169/64, 129/256)$ \\
+R2 Step 3 & \texttt{4081, c03b, 3f0b} & $(129/32, -187/64, 139/256)$ & R6 Step 3 & \texttt{402d, bffc, 3ede} & $(173/64, -63/32, 111/256)$ \\
+R2 Step 4 & \texttt{4060, c023, 3efe} & $(7/2, -163/64, 127/256)$ & R6 Step 4 & \texttt{4001, bfb6, 3ed1} & $(129/64, -91/64, 209/512)$ \\
+R2 Step 5 & \texttt{4022, bfed, 3edd} & $(81/32, -237/128, 221/512)$ & R7 Step 1 & \texttt{40a7, c129, 40c2} & $(167/32, -169/16, 97/16)$ \\
+\midrule
+R3 Step 1 & \texttt{40ff, c1a3, 4152} & $(255/32, -163/8, 105/8)$ & R7 Step 2 & \texttt{400d, bfc7, 3ecb} & $(141/64, -199/128, 203/512)$ \\
+R3 Step 2 & \texttt{4089, c03e, 3f07} & $(137/32, -95/32, 135/256)$ & R7 Step 3 & \texttt{3ff0, bf9f, 3ebc} & $(15/8, -159/128, 47/128)$ \\
+R3 Step 3 & \texttt{4076, c024, 3ede} & $(123/32, -41/16, 111/256)$ & R8 Step 1 & \texttt{40ff, c1a0, 4149} & $(255/32, -20, 201/16)$ \\
+R3 Step 4 & \texttt{405f, c024, 3f01} & $(223/64, -41/16, 129/256)$ & R8 Step 2 & \texttt{4084, c03a, 3f04} & $(33/8, -93/32, 33/64)$ \\
+R3 Step 5 & \texttt{4028, bffd, 3ef1} & $(21/8, -253/128, 241/512)$ & R8 Step 3 & \texttt{4085, c03b, 3f09} & $(133/32, -187/64, 137/256)$ \\
+\midrule
+R4 Step 1 & \texttt{40f7, c195, 4135} & $(247/32, -149/8, 181/16)$ & R8 Step 4 & \texttt{4084, c036, 3eff} & $(33/8, -91/32, 255/512)$ \\
+R4 Step 2 & \texttt{4088, c044, 3f0e} & $(17/4, -49/16, 71/128)$ & R8 Step 5 & \texttt{4072, c029, 3ef1} & $(121/32, -169/64, 241/512)$ \\
+R4 Step 3 & \texttt{407a, c02f, 3ef9} & $(125/32, -175/64, 249/512)$ & R8 Step 6 & \texttt{4058, c025, 3f0a} & $(27/8, -165/64, 69/128)$ \\
+R4 Step 4 & \texttt{4064, c02c, 3f0a} & $(57/16, -43/16, 69/128)$ & & & \\
+R4 Step 5 & \texttt{4028, bff9, 3ee6} & $(21/8, -249/128, 115/256)$ & & & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{thebibliography}{9}
+
+\bibitem{Amsel2025PolarExpress}
+N.~Amsel, D.~Persson, C.~Musco, and R.~M.~Gower,
+\emph{The Polar Express: Optimal Matrix Sign Methods and Their Application to the Muon Algorithm},
+arXiv:2505.16932 (2025).
+
+\bibitem{Cheney1966}
+E.~W.~Cheney,
+\emph{Introduction to Approximation Theory},
+McGraw--Hill, New York (1966).
+
+\bibitem{Drori2014PEP}
+Y.~Drori and M.~Teboulle,
+\emph{Performance of first-order methods for smooth convex minimization: a novel approach},
+Math. Program. \textbf{145} (2014), 451--482.
+
+\bibitem{Grishina2025CANS}
+E.~Grishina, M.~Smirnov, and M.~Rakhuba,
+\emph{Accelerating Newton--Schulz Iteration for Orthogonalization via Chebyshev-type Polynomials},
+arXiv:2506.10935 (2025).
+
+\bibitem{Higham2008}
+N.~J.~Higham,
+\emph{Functions of Matrices: Theory and Computation},
+SIAM, Philadelphia (2008).
+
+\bibitem{Jordan2024Muon}
+K.~Jordan, Y.~Jin, V.~Boza, J.~You, F.~Cesista, L.~Newhouse, and J.~Bernstein,
+\emph{Muon: An optimizer for hidden layers in neural networks},
+Technical Report / Software Release (2024), \url{https://kellerjordan.github.io/posts/muon/}.
+
+\bibitem{Pethick2025Muon}
+T.~Pethick, W.~Xie, K.~Antonakopoulos, Z.~Zhu, A.~Silveti-Falls, and V.~Cevher,
+\emph{Training Deep Learning Models with Norm-Constrained LMOs},
+arXiv:2502.07529 (2025).
+
+\bibitem{Taylor2017PEP}
+A.~B.~Taylor, J.~M.~Hendrickx, and F.~Glineur,
+\emph{Smooth strongly convex interpolation and exact worst-case performance of first-order methods},
+Math. Program. \textbf{161} (2017), 307--345.
+
+\end{thebibliography}
+
+\end{document}
