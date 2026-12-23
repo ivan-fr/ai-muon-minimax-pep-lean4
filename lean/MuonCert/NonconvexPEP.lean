@@ -14,15 +14,23 @@ Main theorems proved universally over ANY `OrderedField K`:
    - Summing over ANY finite singular-value spectrum `σ₁, ..., σ_r ∈ [0, s]` yields exact
      nuclear-norm alignment bounds `∑ σ_i P(σ_i/s) ≥ c_- ∑ σ_i` (condition-bounded) and
      `≥ c_- ∑ σ_i - r τ s` (arbitrary spectrum).
-2. **Universal Nonconvex Spectral-`L`-Smoothness `T`-Step Descent for Inexact `(c_-, c_+)`-Polar Muon
-   (`inexact_muon_descent_telescope`, `inexact_muon_optimal_stepsize_rate`, `inexact_muon_with_lb_rate`):**
-   - `min_{0 ≤ k < T} ‖G_k‖_* ≤ Δ_0 / (T η c_-) + L η c_+^2 / (2 c_-)` (with explicit `finMin` index!).
-   - At optimal stepsize `η* = R / (L c_+)` (`R^2 = 2 L Δ_0 / T`), `min_{k < T} ‖G_k‖_* ≤ (c_+ / c_-) R`.
-   - Concrete non-vacuous inhabitant `inexactMuonTrajectory_inhabited`.
-3. **Exact Zero-Gap 1D `C^{1,1}_L` (`F_{-L, L}`) PEP Theorem for SignGD / Rank-1 Muon
+2. **Conditional Nonconvex Spectral-`L`-Smoothness `T`-Step Descent for Inexact `(c_-, c_+)`-Polar Muon
+   (`inexact_muon_descent_telescope`, `inexact_muon_optimal_stepsize_rate`):**
+   - **Conditional on the assumed per-step descent inequality** packaged in `InexactMuonTrajectory`
+     (`descent : f (k + 1) ≤ f k - η c_- gNorm k + L η^2 c_+^2 / 2` with abstract constants `c_-, c_+`):
+     `min_{0 ≤ k < T} gNorm k ≤ Δ_0 / (T η c_-) + L η c_+^2 / (2 c_-)` (with explicit `finMin` index).
+   - At optimal stepsize `η* = R / (L c_+)` (`R^2 = 2 L Δ_0 / T`), `min_{k < T} gNorm k ≤ (c_+ / c_-) R`.
+   - Concrete non-vacuous inhabitant `inexactMuonTrajectory_inhabited` (trivial stationary trajectory `g = 0`).
+   - **Scope note:** Lean proves the telescoping consequence given `descent`; it does *not* derive in Lean
+     that real matrix Muon or the BF16 polynomial schedules satisfy `descent`, nor does it formally bind
+     abstract `c_-, c_+` to matrix-level BF16 GEMM iterates. The *only* tight (zero-gap) PEP theorem
+     in this file is the 1D scalar `C^{1,1}_L` SignGD sawtooth theorem in Section 3 below.
+3. **Exact Zero-Gap 1D `C^{1,1}_L` (`F_{-L, L}`) PEP Theorem for Scalar SignGD / Rank-1 Muon
    (`smooth1d_thg_interp`, `smooth1d_with_lb`, `smooth1d_signgd_zero_gap_pep_upper`,
    `smooth1d_signgd_zero_gap_real_function_lower`, `oned_signgd_zero_gap_pep_upper`,
    `oned_signgd_zero_gap_sawtooth_lower`):**
+   - This is the **only tight (zero-duality-gap) PEP result** in `MuonCert`, proved for genuine
+     globally `C^{1,1}_L` 1D scalar functions (`SmoothFunction1D K`).
    - **Global `C^{1,1}_L` Foundation (`SmoothFunction1D K`):** Proves Taylor–Hendrickx–Glineur's FULL
      two-point interpolation inequality (WITH `+(g(x) - g(y))^2 / (4 L)`) and `WithLB`
      (`g(x)^2 / (2 L) ≤ f(x) - f_*`) purely algebraically from global `L`-Lipschitz gradient +
@@ -35,10 +43,11 @@ Main theorems proved universally over ANY `OrderedField K`:
      `fn : SmoothFunction1D K` (attaining `fn.f x_* = 0` globally) whose exact SignGD trajectory
      satisfies `|fn.g(x_k)| = m*` for ALL `0 ≤ k ≤ T`, `fn.f(x_0) - fn.f_star = (2T+1)(m*)^2/(2L)`,
      and `fn.f(x_k) = 0 ∧ fn.g(x_k) = 0` for all `k > T`!
-4. **Universal Inexact Momentum-Muon (`M_k = β M_{k-1} + (1 - β) G_k`) Lyapunov Descent
-   (`momentum_muon_lyapunov_descent`)** + concrete non-vacuous inhabitant.
-5. **End-to-End Composed BF16 PEP Efficiency Theorems** plugging `BF16Certificates` directly into
-   `inexact_muon_optimal_stepsize_rate`!
+4. **Conditional Inexact Momentum-Muon (`M_k = β M_{k-1} + (1 - β) G_k`) Lyapunov Descent
+   (`momentum_muon_lyapunov_descent`)** — conditional on the assumed per-step `descent` and
+   `residual_rec` inequalities in `MomentumMuonTrajectory` (inhabited by the stationary trajectory `g = 0, e = 0`).
+5. **Certified Scalar Ratio Bounds `u_K / l_K`** for the eight BF16 schedules (rational inequalities
+   bounding the scalar envelope ratio `c_+ / c_-` that appears in the conditional rate above).
 -/
 
 namespace MuonCert
@@ -377,8 +386,12 @@ section NonconvexMuonPEP
 
 variable {K : Type u} [OrderedField K]
 
-/-- Structured trajectory model for an inexact `(c_-, c_+)`-polar Muon run on a
-    spectral-`L`-smooth nonconvex objective bounded below by `f_star`. -/
+/-- Hypothesis bundle encoding an abstract trajectory satisfying the assumed per-step
+    inexact `(c_-, c_+)`-polar descent inequality (`descent` field) with abstract constants
+    `c_minus, c_plus > 0` and lower bound `f_star`.
+    Note: Lean proves the telescoping rate *conditionally* on `descent`; Lean does not derive
+    that real matrix Muon or the BF16 polynomial schedules satisfy `descent` (the witness
+    `inexactMuonTrajectory_inhabited` below is the trivial stationary trajectory `g = 0`). -/
 structure InexactMuonTrajectory (K : Type u) [OrderedField K] where
   L : K
   L_pos : 0 < L
@@ -415,9 +428,10 @@ def inexactMuonTrajectory_inhabited : InexactMuonTrajectory QField where
     simp only [mul_zero, sub_zero, OrderedField.zero_add, OrderedField.one_mul]
     exact le_of_lt (div_pos OrderedField.zero_lt_one (ofNat_pos (by omega)))
 
-/-- **Universal Nonconvex Spectral-`L`-Smoothness `T`-Step Descent Theorem for Inexact Muon:**
-    For EVERY `T ≥ 1`, there exists an iterate `k < T` attaining:
-      `‖G_k‖_* ≤ (f_0 - f_*) / (T η c_-) + L η c_+^2 / (2 c_-)`. -/
+/-- **Conditional `T`-Step Descent Bound (given `InexactMuonTrajectory.descent`):**
+    Conditional on the assumed per-step descent inequality `tr.descent`, for EVERY `T ≥ 1`
+    there exists an iterate `k < T` attaining:
+      `gNorm k ≤ (f_0 - f_*) / (T η c_-) + L η c_+^2 / (2 c_-)`. -/
 theorem inexact_muon_descent_telescope (tr : InexactMuonTrajectory K) {T : Nat} (hT : 0 < T) :
     let Δ0 := tr.f 0 - tr.f_star
     ∃ k : Nat, k < T ∧
@@ -499,9 +513,9 @@ theorem inexact_muon_descent_telescope (tr : InexactMuonTrajectory K) {T : Nat} 
     ac_rfl
   rwa [hL, hR] at hdiv
 
-/-- **Optimal Stepsize Rate & Exact Multiplicative Polar Penalty `(c_+ / c_-)`:**
-    When `R > 0` satisfies `R^2 = 2 L Δ_0 / T` and `η = R / (L c_+)` (optimal stepsize!),
-    there exists `k < T` with `‖G_k‖_* ≤ (c_+ / c_-) * R`! -/
+/-- **Conditional Optimal-Stepsize Rate & Multiplicative Polar Ratio `(c_+ / c_-)`:**
+    Conditional on `tr.descent`, when `R > 0` satisfies `R^2 = 2 L Δ_0 / T` and
+    `η = R / (L c_+)`, there exists `k < T` with `gNorm k ≤ (c_+ / c_-) * R`. -/
 theorem inexact_muon_optimal_stepsize_rate (tr : InexactMuonTrajectory K) {T : Nat} (hT : 0 < T)
     {R : K} (_hRpos : 0 < R)
     (hRsq : R * R = ofNat K 2 * tr.L * (tr.f 0 - tr.f_star) / ofNat K T)
@@ -1904,10 +1918,14 @@ section MomentumMuonPEP
 
 variable {K : Type u} [OrderedField K]
 
-/-- Structured trajectory model for Inexact Momentum-Muon (`M_k = β M_{k-1} + (1 - β) G_k`,
-    `E_k = M_k - G_k`) under spectral-`L`-smoothness:
-    1. Residual recurrence: `e_{k+1} ≤ β e_k + β L η c_+`,
-    2. Momentum-aligned descent: `f_{k+1} ≤ f_k - η c_- g_k + η (c_- + c_+) e_k + L η^2 c_+^2 / 2`. -/
+/-- Hypothesis bundle encoding an abstract Momentum-Muon trajectory satisfying the assumed
+    per-step residual recurrence (`residual_rec`) and momentum-aligned descent inequality (`descent`)
+    with abstract constants `c_minus, c_plus > 0` and `0 ≤ beta < 1`:
+    1. Assumed residual recurrence: `e_{k+1} ≤ β e_k + β L η c_+`,
+    2. Assumed momentum-aligned descent: `f_{k+1} ≤ f_k - η c_- g_k + η (c_- + c_+) e_k + L η^2 c_+^2 / 2`.
+    Note: Lean proves the Lyapunov rate *conditionally* on these assumed inequalities; Lean does not
+    derive that real matrix Momentum-Muon or BF16 schedules satisfy them (the non-vacuity witness
+    `momentumMuonTrajectory_inhabited` below is the trivial stationary trajectory `g = 0, e = 0`). -/
 structure MomentumMuonTrajectory (K : Type u) [OrderedField K] where
   L : K
   L_pos : 0 < L
@@ -1933,7 +1951,7 @@ structure MomentumMuonTrajectory (K : Type u) [OrderedField K] where
                 eta * (c_minus + c_plus) * eNorm k +
                 (L * (eta * eta) * (c_plus * c_plus)) / ofNat K 2
 
-/-- Non-vacuous concrete inhabitant of `MomentumMuonTrajectory QField`. -/
+/-- Non-vacuous concrete inhabitant of `MomentumMuonTrajectory QField` (trivial stationary trajectory `g = 0, e = 0`). -/
 def momentumMuonTrajectory_inhabited : MomentumMuonTrajectory QField where
   L := 1
   L_pos := OrderedField.zero_lt_one
@@ -1958,9 +1976,9 @@ def momentumMuonTrajectory_inhabited : MomentumMuonTrajectory QField where
     simp only [mul_zero, sub_zero, OrderedField.zero_add, add_zero, OrderedField.one_mul]
     exact le_of_lt (div_pos OrderedField.zero_lt_one (ofNat_pos (by omega)))
 
-/-- **Universal Momentum-Muon Lyapunov Descent Theorem:**
+/-- **Conditional Momentum-Muon Lyapunov Descent Theorem (given `tr.descent` & `tr.residual_rec`):**
     Using exact Lyapunov potential `Φ_k = (f_k - f_*) + w * e_k` with
-    `w = η (c_- + c_+) / (1 - β)`, proves for EVERY `T ≥ 1`:
+    `w = η (c_- + c_+) / (1 - β)`, proves conditionally for EVERY `T ≥ 1`:
       `∃ k < T, g_k ≤ Δ_0 / (T η c_-) + L η c_+^2 / (2 c_-) + ((c_- + c_+) / (c_- (1 - β))) * (e_0 / T + β L η c_+)`. -/
 theorem momentum_muon_lyapunov_descent (tr : MomentumMuonTrajectory K) {T : Nat} (hT : 0 < T) :
     let Δ0 := tr.f 0 - tr.f_star
@@ -2117,7 +2135,7 @@ theorem momentum_muon_lyapunov_descent (tr : MomentumMuonTrajectory K) {T : Nat}
 
 end MomentumMuonPEP
 
-/-! ## Section 5: End-to-End Composed BF16 PEP Stationarity-Penalty Certifications -/
+/-! ## Section 5: Certified Scalar Envelope Ratio Bounds (`u_K / l_K`) for BF16 Schedules -/
 
 section EndToEndBF16PEP
 

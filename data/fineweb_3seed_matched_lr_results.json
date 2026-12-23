@@ -1,0 +1,605 @@
+{
+  "hardware": {
+    "gpu_name": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+    "compute_capability": "sm_120",
+    "vram_gb": 94.97,
+    "pytorch_version": "2.8.0+cu129",
+    "cuda_version": "12.9"
+  },
+  "dataset": "FineWeb-10B GPT-2 (100,000,000 train / 100,000,000 val tokens)",
+  "fineweb_revision": "889765ea1f903759787add96995d81171b632d0c",
+  "fineweb_sha256": {
+    "fineweb_val_000000.bin": "5b95c8e0966f0861685b307b23dc5ae42b228ef74b28cb499784ae021f201640",
+    "fineweb_train_000001.bin": "771fa4a99b9fe0946ffb6e848b4ba5c6a9b0fe87860ebf03bc2c1c7e45f8178e"
+  },
+  "params": 162201600,
+  "steps": 500,
+  "tokens_per_step": 32768,
+  "normalizer": {
+    "type": "warm_block_subspace_pi",
+    "block_size": 4,
+    "pi_steps": 4,
+    "safety_divisor": 1.05
+  },
+  "seeds": [
+    20261223,
+    20261224,
+    20261225
+  ],
+  "seed_token_offsets": {
+    "20261223": 0,
+    "20261224": 20000000,
+    "20261225": 40000000
+  },
+  "learning_rates": [
+    0.017,
+    0.02
+  ],
+  "compiled": true,
+  "runs": {
+    "KellerJordan_5|lr=0.017|seed=20261223": {
+      "schedule": "KellerJordan_5",
+      "lr": 0.017,
+      "seed": 20261223,
+      "start_token_offset": 0,
+      "fail_reason": null,
+      "fail_step": null,
+      "fail_overshoot": null,
+      "final_val_loss": 5.133725613355637,
+      "elapsed_s": 95.61992293875664,
+      "ms_per_step": 191.2398458775133,
+      "tokens_per_sec": 171345.04501215447,
+      "overshoot_med": 0.9523918298638637,
+      "overshoot_max": 0.9810570841544994,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 18.48,
+          "val_loss": 6.253815531730652
+        },
+        {
+          "step": 200,
+          "elapsed_s": 37.65,
+          "val_loss": 5.731319904327393
+        },
+        {
+          "step": 300,
+          "elapsed_s": 56.72,
+          "val_loss": 5.4438959658145905
+        },
+        {
+          "step": 400,
+          "elapsed_s": 75.83,
+          "val_loss": 5.236746698617935
+        },
+        {
+          "step": 500,
+          "elapsed_s": 94.91,
+          "val_loss": 5.133725613355637
+        }
+      ]
+    },
+    "R5_e2_10pct_5|lr=0.017|seed=20261223": {
+      "schedule": "R5_e2_10pct_5",
+      "lr": 0.017,
+      "seed": 20261223,
+      "start_token_offset": 0,
+      "fail_reason": null,
+      "fail_step": null,
+      "fail_overshoot": null,
+      "final_val_loss": 5.125864893198013,
+      "elapsed_s": 95.18878191942349,
+      "ms_per_step": 190.37756383884698,
+      "tokens_per_sec": 172121.12256955783,
+      "overshoot_med": 0.9523823566376105,
+      "overshoot_max": 0.9869696019827667,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 18.25,
+          "val_loss": 6.272018879652023
+        },
+        {
+          "step": 200,
+          "elapsed_s": 37.33,
+          "val_loss": 5.7329385578632355
+        },
+        {
+          "step": 300,
+          "elapsed_s": 56.38,
+          "val_loss": 5.441819757223129
+        },
+        {
+          "step": 400,
+          "elapsed_s": 75.41,
+          "val_loss": 5.230835974216461
+        },
+        {
+          "step": 500,
+          "elapsed_s": 94.48,
+          "val_loss": 5.125864893198013
+        }
+      ]
+    },
+    "KellerJordan_5|lr=0.020|seed=20261223": {
+      "schedule": "KellerJordan_5",
+      "lr": 0.02,
+      "seed": 20261223,
+      "start_token_offset": 0,
+      "fail_reason": null,
+      "fail_step": null,
+      "fail_overshoot": null,
+      "final_val_loss": 5.140943706035614,
+      "elapsed_s": 95.41202994808555,
+      "ms_per_step": 190.8240598961711,
+      "tokens_per_sec": 171718.3882254121,
+      "overshoot_med": 0.952382691103874,
+      "overshoot_max": 0.9969758249382128,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 18.3,
+          "val_loss": 6.255659252405167
+        },
+        {
+          "step": 200,
+          "elapsed_s": 37.38,
+          "val_loss": 5.743565410375595
+        },
+        {
+          "step": 300,
+          "elapsed_s": 56.51,
+          "val_loss": 5.455280214548111
+        },
+        {
+          "step": 400,
+          "elapsed_s": 75.58,
+          "val_loss": 5.245798021554947
+        },
+        {
+          "step": 500,
+          "elapsed_s": 94.7,
+          "val_loss": 5.140943706035614
+        }
+      ]
+    },
+    "R5_e2_10pct_5|lr=0.020|seed=20261223": {
+      "schedule": "R5_e2_10pct_5",
+      "lr": 0.02,
+      "seed": 20261223,
+      "start_token_offset": 0,
+      "fail_reason": null,
+      "fail_step": null,
+      "fail_overshoot": null,
+      "final_val_loss": 5.149880439043045,
+      "elapsed_s": 95.36201331205666,
+      "ms_per_step": 190.72402662411332,
+      "tokens_per_sec": 171808.45318760237,
+      "overshoot_med": 0.9523790784710995,
+      "overshoot_max": 0.9653870166054318,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 18.3,
+          "val_loss": 6.294317275285721
+        },
+        {
+          "step": 200,
+          "elapsed_s": 37.4,
+          "val_loss": 5.756049305200577
+        },
+        {
+          "step": 300,
+          "elapsed_s": 56.49,
+          "val_loss": 5.467594474554062
+        },
+        {
+          "step": 400,
+          "elapsed_s": 75.57,
+          "val_loss": 5.256753027439117
+        },
+        {
+          "step": 500,
+          "elapsed_s": 94.65,
+          "val_loss": 5.149880439043045
+        }
+      ]
+    },
+    "KellerJordan_5|lr=0.017|seed=20261224": {
+      "schedule": "KellerJordan_5",
+      "lr": 0.017,
+      "seed": 20261224,
+      "start_token_offset": 20000000,
+      "fail_reason": null,
+      "fail_step": null,
+      "fail_overshoot": null,
+      "final_val_loss": 5.127132087945938,
+      "elapsed_s": 95.34425608906895,
+      "ms_per_step": 190.6885121781379,
+      "tokens_per_sec": 171840.451350256,
+      "overshoot_med": 0.9523902757568661,
+      "overshoot_max": 1.0023434800364401,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 18.29,
+          "val_loss": 6.290030092000961
+        },
+        {
+          "step": 200,
+          "elapsed_s": 37.41,
+          "val_loss": 5.7996742725372314
+        },
+        {
+          "step": 300,
+          "elapsed_s": 56.51,
+          "val_loss": 5.440470397472382
+        },
+        {
+          "step": 400,
+          "elapsed_s": 75.57,
+          "val_loss": 5.224242120981216
+        },
+        {
+          "step": 500,
+          "elapsed_s": 94.63,
+          "val_loss": 5.127132087945938
+        }
+      ]
+    },
+    "R5_e2_10pct_5|lr=0.017|seed=20261224": {
+      "schedule": "R5_e2_10pct_5",
+      "lr": 0.017,
+      "seed": 20261224,
+      "start_token_offset": 20000000,
+      "fail_reason": null,
+      "fail_step": null,
+      "fail_overshoot": null,
+      "final_val_loss": 5.126340717077255,
+      "elapsed_s": 95.43196394573897,
+      "ms_per_step": 190.86392789147794,
+      "tokens_per_sec": 171682.51938434035,
+      "overshoot_med": 0.9523806195279197,
+      "overshoot_max": 1.0395281891485426,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 18.29,
+          "val_loss": 6.314642488956451
+        },
+        {
+          "step": 200,
+          "elapsed_s": 37.37,
+          "val_loss": 5.803442537784576
+        },
+        {
+          "step": 300,
+          "elapsed_s": 56.45,
+          "val_loss": 5.442560583353043
+        },
+        {
+          "step": 400,
+          "elapsed_s": 75.57,
+          "val_loss": 5.224427342414856
+        },
+        {
+          "step": 500,
+          "elapsed_s": 94.72,
+          "val_loss": 5.126340717077255
+        }
+      ]
+    },
+    "KellerJordan_5|lr=0.020|seed=20261224": {
+      "schedule": "KellerJordan_5",
+      "lr": 0.02,
+      "seed": 20261224,
+      "start_token_offset": 20000000,
+      "fail_reason": null,
+      "fail_step": null,
+      "fail_overshoot": null,
+      "final_val_loss": 5.14247852563858,
+      "elapsed_s": 95.40419420413673,
+      "ms_per_step": 190.80838840827346,
+      "tokens_per_sec": 171732.49181208,
+      "overshoot_med": 0.9523843083932803,
+      "overshoot_max": 0.9991126422704778,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 18.28,
+          "val_loss": 6.299460470676422
+        },
+        {
+          "step": 200,
+          "elapsed_s": 37.4,
+          "val_loss": 5.813006103038788
+        },
+        {
+          "step": 300,
+          "elapsed_s": 56.49,
+          "val_loss": 5.454219877719879
+        },
+        {
+          "step": 400,
+          "elapsed_s": 75.58,
+          "val_loss": 5.2400336265563965
+        },
+        {
+          "step": 500,
+          "elapsed_s": 94.69,
+          "val_loss": 5.14247852563858
+        }
+      ]
+    },
+    "R5_e2_10pct_5|lr=0.020|seed=20261224": {
+      "schedule": "R5_e2_10pct_5",
+      "lr": 0.02,
+      "seed": 20261224,
+      "start_token_offset": 20000000,
+      "fail_reason": null,
+      "fail_step": null,
+      "fail_overshoot": null,
+      "final_val_loss": 5.148704349994659,
+      "elapsed_s": 95.34283893182874,
+      "ms_per_step": 190.68567786365747,
+      "tokens_per_sec": 171843.0055529892,
+      "overshoot_med": 0.9523786018549552,
+      "overshoot_max": 1.0422061583215911,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 18.28,
+          "val_loss": 6.343801885843277
+        },
+        {
+          "step": 200,
+          "elapsed_s": 37.38,
+          "val_loss": 5.835982292890549
+        },
+        {
+          "step": 300,
+          "elapsed_s": 56.48,
+          "val_loss": 5.4638597667217255
+        },
+        {
+          "step": 400,
+          "elapsed_s": 75.54,
+          "val_loss": 5.247737884521484
+        },
+        {
+          "step": 500,
+          "elapsed_s": 94.63,
+          "val_loss": 5.148704349994659
+        }
+      ]
+    },
+    "KellerJordan_5|lr=0.017|seed=20261225": {
+      "schedule": "KellerJordan_5",
+      "lr": 0.017,
+      "seed": 20261225,
+      "start_token_offset": 40000000,
+      "fail_reason": null,
+      "fail_step": null,
+      "fail_overshoot": null,
+      "final_val_loss": 5.13272550702095,
+      "elapsed_s": 95.42606829898432,
+      "ms_per_step": 190.85213659796864,
+      "tokens_per_sec": 171693.1263338488,
+      "overshoot_med": 0.9523902413348984,
+      "overshoot_max": 1.10081066829187,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 18.23,
+          "val_loss": 6.321544706821442
+        },
+        {
+          "step": 200,
+          "elapsed_s": 37.34,
+          "val_loss": 5.737032771110535
+        },
+        {
+          "step": 300,
+          "elapsed_s": 56.43,
+          "val_loss": 5.4268480241298676
+        },
+        {
+          "step": 400,
+          "elapsed_s": 75.53,
+          "val_loss": 5.242763191461563
+        },
+        {
+          "step": 500,
+          "elapsed_s": 94.71,
+          "val_loss": 5.13272550702095
+        }
+      ]
+    },
+    "R5_e2_10pct_5|lr=0.017|seed=20261225": {
+      "schedule": "R5_e2_10pct_5",
+      "lr": 0.017,
+      "seed": 20261225,
+      "start_token_offset": 40000000,
+      "fail_reason": null,
+      "fail_step": null,
+      "fail_overshoot": null,
+      "final_val_loss": 5.124768227338791,
+      "elapsed_s": 95.36243119183928,
+      "ms_per_step": 190.72486238367856,
+      "tokens_per_sec": 171807.7003200614,
+      "overshoot_med": 0.9523688818514688,
+      "overshoot_max": 1.0079577658402308,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 18.28,
+          "val_loss": 6.347328543663025
+        },
+        {
+          "step": 200,
+          "elapsed_s": 37.38,
+          "val_loss": 5.746175795793533
+        },
+        {
+          "step": 300,
+          "elapsed_s": 56.47,
+          "val_loss": 5.425437957048416
+        },
+        {
+          "step": 400,
+          "elapsed_s": 75.55,
+          "val_loss": 5.236621558666229
+        },
+        {
+          "step": 500,
+          "elapsed_s": 94.65,
+          "val_loss": 5.124768227338791
+        }
+      ]
+    },
+    "KellerJordan_5|lr=0.020|seed=20261225": {
+      "schedule": "KellerJordan_5",
+      "lr": 0.02,
+      "seed": 20261225,
+      "start_token_offset": 40000000,
+      "fail_reason": null,
+      "fail_step": null,
+      "fail_overshoot": null,
+      "final_val_loss": 5.1506107449531555,
+      "elapsed_s": 95.4684097301215,
+      "ms_per_step": 190.936819460243,
+      "tokens_per_sec": 171616.9782896325,
+      "overshoot_med": 0.9523771778749374,
+      "overshoot_max": 0.9653170749292354,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 18.32,
+          "val_loss": 6.331706494092941
+        },
+        {
+          "step": 200,
+          "elapsed_s": 37.43,
+          "val_loss": 5.755121469497681
+        },
+        {
+          "step": 300,
+          "elapsed_s": 56.53,
+          "val_loss": 5.444506406784058
+        },
+        {
+          "step": 400,
+          "elapsed_s": 75.64,
+          "val_loss": 5.256419271230698
+        },
+        {
+          "step": 500,
+          "elapsed_s": 94.76,
+          "val_loss": 5.1506107449531555
+        }
+      ]
+    },
+    "R5_e2_10pct_5|lr=0.020|seed=20261225": {
+      "schedule": "R5_e2_10pct_5",
+      "lr": 0.02,
+      "seed": 20261225,
+      "start_token_offset": 40000000,
+      "fail_reason": null,
+      "fail_step": null,
+      "fail_overshoot": null,
+      "final_val_loss": 5.151669502258301,
+      "elapsed_s": 95.40246589714661,
+      "ms_per_step": 190.80493179429322,
+      "tokens_per_sec": 171735.60291055357,
+      "overshoot_med": 0.9523778154769736,
+      "overshoot_max": 1.0235773613593284,
+      "val_history": [
+        {
+          "step": 100,
+          "elapsed_s": 18.3,
+          "val_loss": 6.375741094350815
+        },
+        {
+          "step": 200,
+          "elapsed_s": 37.44,
+          "val_loss": 5.77474707365036
+        },
+        {
+          "step": 300,
+          "elapsed_s": 56.51,
+          "val_loss": 5.456680029630661
+        },
+        {
+          "step": 400,
+          "elapsed_s": 75.59,
+          "val_loss": 5.263292551040649
+        },
+        {
+          "step": 500,
+          "elapsed_s": 94.69,
+          "val_loss": 5.151669502258301
+        }
+      ]
+    }
+  },
+  "summary": {
+    "lr_0.017": {
+      "lr": 0.017,
+      "n_seeds": 3,
+      "R5_completed": 3,
+      "R5_failed": 0,
+      "R5_mean": 5.125657945871353,
+      "R5_std": 0.0008064126681809775,
+      "R5_vals": [
+        5.125864893198013,
+        5.126340717077255,
+        5.124768227338791
+      ],
+      "KJ_completed": 3,
+      "KJ_failed": 0,
+      "KJ_mean": 5.131194402774175,
+      "KJ_std": 0.00355342855464338,
+      "KJ_vals": [
+        5.133725613355637,
+        5.127132087945938,
+        5.13272550702095
+      ],
+      "paired_diff_R5_minus_KJ_mean": -0.0055364569028218584,
+      "paired_diff_R5_minus_KJ_std": 0.004109648651524894,
+      "paired_diffs_R5_minus_KJ": [
+        -0.007860720157623291,
+        -0.0007913708686828613,
+        -0.007957279682159424
+      ]
+    },
+    "lr_0.020": {
+      "lr": 0.02,
+      "n_seeds": 3,
+      "R5_completed": 3,
+      "R5_failed": 0,
+      "R5_mean": 5.150084763765335,
+      "R5_std": 0.0014930986004777255,
+      "R5_vals": [
+        5.149880439043045,
+        5.148704349994659,
+        5.151669502258301
+      ],
+      "KJ_completed": 3,
+      "KJ_failed": 0,
+      "KJ_mean": 5.144677658875783,
+      "KJ_std": 0.005195194953468405,
+      "KJ_vals": [
+        5.140943706035614,
+        5.14247852563858,
+        5.1506107449531555
+      ],
+      "paired_diff_R5_minus_KJ_mean": 0.005407104889551799,
+      "paired_diff_R5_minus_KJ_std": 0.004002293275748829,
+      "paired_diffs_R5_minus_KJ": [
+        0.00893673300743103,
+        0.0062258243560791016,
+        0.0010587573051452637
+      ]
+    }
+  }
+}

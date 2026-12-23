@@ -398,8 +398,8 @@ def verify_all(root: pathlib.Path, check_paper: bool = False) -> None:
         tex_files = list(root.joinpath("paper").glob("*.tex"))
         assert tex_files, "No .tex file found under paper/"
         tex = tex_files[0].read_text(encoding="utf-8")
-        # Verify key certified constants & exact theorem count synchronization
-        for token in ["168", "SmoothFunction1D", "0.9917", "1.0084", "1.003", "1.009", "0.91739", "0.99135", "2T + 1"]:
+        # Verify key certified constants, honest theorem breakdown, & version synchronization
+        for token in ["168", "76", "92", "1.3.1", "SmoothFunction1D", "0.9917", "1.0084", "1.003", "1.009", "0.91739", "0.99135", "2T + 1"]:
             assert token in tex, f"Paper sync token missing in {tex_files[0].name}: {token}"
 
     print("PYTHON ZERO-FLOAT VERIFIER PASS: 8/8 BF16 schedules, 2/2 ray-blowups, 1/1 KJ witness, 2/2 Chebyshev LBs, 51/51 global C^{1,1}_L zero-gap PEP spline witnesses verified in exact Q.")

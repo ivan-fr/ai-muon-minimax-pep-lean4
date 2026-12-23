@@ -295,8 +295,8 @@ def main() -> None:
     for b, p in zip(bars, pens):
         ax2.text(b.get_x() + b.get_width() / 2, p + 0.04, f"{p:.3f}x", ha="center", va="bottom", fontsize=8.0)
     ax2.set_ylim(0, 2.05)
-    ax2.set_ylabel("Certified PEP upper bound $c_+ / c_-$")
-    ax2.set_title("(b) Lean-Certified Inexact Muon PEP Overhead")
+    ax2.set_ylabel("Certified envelope ratio $u_K / l_K$ ($c_+ / c_-$)")
+    ax2.set_title("(b) Certified Ratio $c_+/c_-$ (Conditional Descent)")
     fig.tight_layout()
     fig.savefig(fig_dir / "fig3_pep_rates.pdf", bbox_inches="tight")
     plt.close(fig)

@@ -33,13 +33,13 @@
 \newcommand{\fnorm}[1]{\|#1\|_F}
 \emergencystretch=1.5em
 
-\title[Pure-Kernel Lean 4 Certification for Muon]{Pure-Kernel Lean 4 Certification of Exact \texttt{bfloat16} Newton--Schulz Schedules, Polar Express Blowup Counterexamples, and Nonconvex PEP Bounds for Muon}
+\title[Pure-Kernel Lean 4 Certification for Muon]{Pure-Kernel Lean 4 Certification of Exact \texttt{bfloat16} Newton--Schulz Schedules, Polar Express Blowup Counterexamples, and Conditional Nonconvex / Exact 1D PEP Bounds for Muon}
 
 \author{Ivan Be\v{s}evi\'{c}}
 \address{Independent Researcher}
 \email{contact@ivan-besevic.org}
 
-\date{December 22, 2026 \quad (Release v1.3.0)}
+\date{December 23, 2026 \quad (Release v1.3.1)}
 
 \subjclass[2020]{65F25, 41A50, 90C26, 68V20, 68T07}
 \keywords{Muon optimizer, Newton--Schulz iteration, IEEE-754 bfloat16, minimax polynomial approximation, Performance Estimation Problem, Lean 4 formal verification}
@@ -47,16 +47,17 @@
 \begin{document}
 
 \begin{abstract}
-The Muon optimizer accelerates large-scale neural-network training by replacing matrix momentum updates with approximate polar factors computed via low-degree odd Newton--Schulz polynomials in IEEE-754 \bfsixteen{} arithmetic.
-Despite widespread adoption, two foundational gaps remain: (i) floating-point schedules derived in double precision lose stability margins when coefficients are rounded to \bfsixteen{} and spectral-norm estimates slightly overshoot $1$, and (ii) existing convergence bounds for inexact Muon have not been formally verified end-to-end from hardware-exact polynomial certificates to nonconvex stationarity guarantees.
-We address both gaps through a self-contained, zero-Mathlib, pure-kernel Lean 4.37.0 formalization (\leanid{MuonCert}, 168/168 public theorems axiom-audited over standard Lean axioms only, zero \leanid{sorry}, zero \leanid{native\_decide}) cross-checked by independent zero-float rational verifiers in Python, strict ISO C99 (\leanid{-pedantic -Werror}, zero compiler extensions), and Julia.
+The Muon optimizer accelerates neural-network training by replacing matrix momentum updates with approximate polar factors computed via low-degree odd Newton--Schulz polynomials in IEEE-754 \bfsixteen{} arithmetic.
+We present a standalone, zero-Mathlib, pure-kernel Lean 4.37.0 formalization (\leanid{MuonCert}, 168/168 public theorems axiom-audited over standard Lean axioms only: 76 Muon/PEP/\bfsixteen{}/Chebyshev/Bernstein domain theorems + 92 generic \leanid{OrderedField}/\leanid{QRat} foundation lemmas; zero \leanid{sorry}, zero \leanid{native\_decide}), cross-checked by independent zero-float rational verifiers in Python, strict ISO C99 (\leanid{-pedantic -Werror}), and Julia.
 
-Our formally certified contributions are fourfold.
-First, over any ordered field $K$, we give a pure-algebraic proof of global minimax optimality for single-step odd-cubic polar approximants on $[a,b]$ without real analysis (\leanid{cans\_cubic\_global\_minimax\_exact}), together with universal Chebyshev--Vandermonde lower bounds for single-step odd quintics proving that no odd quintic achieves uniform error below $91739/100000 = 0.91739$ on $[10^{-2},1]$ or $99135/100000 = 0.99135$ on $[10^{-3},1]$ (\leanid{quintic\_minimax\_lb\_1e2}, \leanid{quintic\_minimax\_lb\_1e3}).
-Second, we certify eight hardware-exact \bfsixteen{} dyadic multi-step schedules across $K \in \{3,4,5,6\}$, condition numbers up to $10^4$, initial spectral overshoots $\eta_0 \in [0\%,10\%]$, and adversarial per-step additive perturbations $|\xi_t| \le \rho$ (\leanid{all\_eight\_schedules\_bf16\_hardware\_exact}, \leanid{cert\_bf16\_*}), including a 5-step schedule on $[10^{-2}, 1.10]$ under $\rho = 2^{-7}$ ($2\times$ \bfsixteen{} ULP) whose output is universally enclosed in $[0.9917, 1.0084]$.
-Third, we prove two universal ray-blowup counterexamples for the exact \bfsixteen{}-rounded 5-step Polar Express schedules (\cite{Amsel2025PolarExpress}) even with zero per-step noise ($\rho = 0$): every initial singular value $x \ge 1003/1000 = 1.003$ explodes past $10^9$ for the unpadded schedule, and every $x \ge 1009/1000 = 1.009$ explodes past $10^{10}$ even with the $1.01$ safety scaling (\leanid{polar\_express\_unpadded\_bf16\_ray\_blowup}, \leanid{polar\_express\_pad101\_bf16\_ray\_blowup}).
-Fourth, we formalize nonconvex spectral-$L$-smoothness Performance Estimation Problem (PEP) descent for inexact $(c_-, c_+)$-polar Muon and EMA Momentum-Muon over arbitrary-dimension trajectories, proving the exact multiplicative polar penalty $c_+/c_-$ (certified down to $1.017\times$ for our 5-step $[10^{-2},1.10]$ schedule), and establish an exact zero-gap 1D $C^{1,1}_L$ ($F_{-L,L}$) PEP theorem $\min_{0 \le k \le T} |f'(x_k)| \le \sqrt{2 L \Delta_0 / (2T + 1)}$ ($\sqrt{2}\times$ sharper than the classical descent lemma) matched by an explicit globally $C^{1,1}_L$ piecewise-quadratic sawtooth spline function $f : K \to K$ with attained global minimum for every $T \ge 0$ (\leanid{smooth1d\_thg\_interp}, \leanid{smooth1d\_signgd\_zero\_gap\_pep\_upper}, \leanid{smooth1d\_signgd\_zero\_gap\_real\_function\_lower}).
-Separately from the formal proofs, bit-exact CPU simulations and native CUDA \bfsixteen{} Tensor-Core benchmarks on an NVIDIA RTX PRO 6000 Blackwell Workstation GPU (\leanid{sm\_120}, 95\,GB VRAM, PyTorch~2.8.0+cu129) confirm the exact $+0.9\%$ blowup threshold ($100\%$ failure of $1.01$-padded Polar Express vs.\ $0\%$ for R3 on $1024\times 1024$ matrices), measure $1.241\times$ (4-step R6) and $1.652\times$ (3-step R7) real GPU wall-clock speedups at $4096\times 4096$, achieve $38.9\times$ tighter polar accuracy under 2-step power iteration at $2048\times 2048$ (R5), and show in exploratory single-seed 500-step pretraining runs of a 162.2M-parameter modern GPT-2 model (\texttt{FineWeb-10B}, RoPE+QK-Norm+ReLU$^2$) that spectral Polar Express still blows up at step~26 even with $1.05\times$ extra padding while R5 with Block-4 power iteration trains cleanly with zero blowups ($5.1273$ validation loss vs.\ spectral Keller Jordan $5.1410$, Frobenius Keller Jordan $5.2011$, and Frobenius Polar Express $5.2622$) and 3-step R7 ($5.1654$) also completes with zero blowups.
+Our formal results are fourfold.
+First, over any ordered field $K$, we prove pure-algebraic global minimax optimality of single-step odd cubics (\leanid{cans\_cubic\_global\_minimax\_exact}) and universal single-step odd-quintic Chebyshev--Vandermonde lower bounds of $0.91739$ on $[10^{-2},1]$ and $0.99135$ on $[10^{-3},1]$ (\leanid{quintic\_minimax\_lb\_1e2}, \leanid{quintic\_minimax\_lb\_1e3}).
+Second, we certify eight hardware-exact \bfsixteen{} schedules across $K \in \{3,4,5,6\}$, $\kappa \le 10^4$, initial overshoots $\eta_0 \le 10\%$, and adversarial per-step noise $|\xi_t| \le \rho$ (\leanid{cert\_bf16\_*}), including R5 on $[10^{-2},1.10]$ ($\rho = 2^{-7}$) enclosed in $[0.9917, 1.0084]$.
+Third, we prove universal ray-blowup counterexamples characterizing the estimator-overshoot robustness boundary of \bfsixteen{}-rounded 5-step Polar Express \cite{Amsel2025PolarExpress} ($\rho = 0$): $P_5(x) \ge 10^9$ for all $x \ge 1.003$ (unpadded) and $P_5(x) \ge 10^{10}$ for all $x \ge 1.009$ ($1.01$-padded)---a boundary under approximate spectral normalization, not a flaw under Polar Express's published Frobenius normalization (where $\sigma_{\max} \le 1$).
+Fourth, we formalize \emph{conditional} nonconvex descent bounds for inexact Muon and Momentum-Muon (\leanid{InexactMuonTrajectory}, \leanid{MomentumMuonTrajectory}), conditional on an assumed per-step \leanid{descent} inequality with abstract $c_-, c_+$ (inhabited by the stationary trajectory $g=0$; Lean does not derive \leanid{descent} for matrix \bfsixteen{} Muon), together with exact envelope ratios $u_K/l_K \le 1.017$ for R5; and we establish our \emph{only tight (zero-gap) PEP theorem}, for 1D scalar $C^{1,1}_L$ ($F_{-L,L}$) sign-GD: $\min_{0\le k\le T}|f'(x_k)| \le \sqrt{2L\Delta_0/(2T+1)}$, matched by an explicit globally $C^{1,1}_L$ sawtooth spline for every $T \ge 0$ (\leanid{smooth1d\_signgd\_zero\_gap\_real\_function\_lower}).
+
+Separately, native NVIDIA RTX PRO 6000 Blackwell (\leanid{sm\_120}, CUDA \bfsixteen{}) benchmarks confirm the $+0.9\%$ boundary at $1024^2$, measure $1.241\times$ (R6) and $1.652\times$ (R7) kernel speedups at $4096^2$, and evaluate GPT pretraining on TinyShakespeare, \texttt{enwik8} (where Frobenius Keller Jordan $1.2695$ leads R1 $1.2760$, PE $1.2790$, and R6 $1.2926$ at $+3.6\%$ speed / $+0.017$ nats; all 2-PI runs diverge), and \texttt{FineWeb-10B} (162.2M QK-Norm GPT-2).
+On \texttt{FineWeb-10B}, we disclose the full exploratory normalizer sweep---including Warm 1-PI, Warm 3-PI, and Blk4 3-PI where transient overshoots ($1.11$--$1.89$) caused R3/R5/R6/R7 blowups while Keller Jordan survived Blk4 3-PI ($5.1423$)---and run a controlled 3-seed matched-LR comparison under Blk4 4-PI + $1.05\times$: all 12/12 runs complete stably with near-parity within $\pm 0.0055$ nats ($\mathrm{lr}=0.017$: R5 $5.1257\pm 0.0008$ vs.\ KJ $5.1312\pm 0.0036$; $\mathrm{lr}=0.020$: KJ $5.1447\pm 0.0052$ vs.\ R5 $5.1501\pm 0.0015$), showing that the main $5.20 \to 5.13$ gain over Frobenius Muon comes from the Block-4 PI normalizer itself.
 \end{abstract}
 
 \maketitle
@@ -88,12 +89,12 @@ Continuous error plots on dense grids cannot rule out inter-grid spikes, and sta
 
 \subsection{Summary of Contributions and Exact Scope}
 
-To eliminate both gaps with mathematical certainty, we construct a standalone, zero-Mathlib Lean 4.37.0 formalization (\leanid{MuonCert}) comprising 168 public theorems across six modules, independently re-verified by zero-float exact-rational verifiers in Python, strict ISO C99 (\texttt{-std=c99 -pedantic -Werror}, zero compiler extensions), and Julia.
-Following strict formal-verification discipline, Table~\ref{tab:scope} separates what is machine-checked inside Lean 4's kernel from what is validated empirically.
+To eliminate both gaps with mathematical certainty, we construct a standalone, zero-Mathlib Lean 4.37.0 formalization (\leanid{MuonCert}) comprising 168 public theorems across five library modules---explicitly decomposed as \textbf{76 Muon/PEP/\bfsixteen{}/Chebyshev/Bernstein domain theorems} (16 in \leanid{BF16Certificates}, 7 in \leanid{ChebyshevMinimax}, 14 in \leanid{OddPolyBernstein}, 39 in \leanid{NonconvexPEP}) plus \textbf{92 generic \leanid{OrderedField}/\leanid{QRat} algebraic foundation lemmas} (\leanid{OrderedField})---independently re-verified by zero-float exact-rational verifiers in Python, strict ISO C99 (\texttt{-std=c99 -pedantic -Werror}, zero compiler extensions), and Julia.
+Following strict formal-verification discipline, Table~\ref{tab:scope} separates what is machine-checked inside Lean 4's kernel from what is assumed conditionally or validated empirically.
 
 \begin{table}[htbp]
 \centering
-\caption{Exact separation between pure-kernel Lean 4.37.0 formal proofs and empirical \bfsixteen{} simulations.}
+\caption{Exact separation between pure-kernel Lean 4.37.0 formal proofs, conditional hypothesis-bundle bounds, and empirical \bfsixteen{} simulations.}
 \label{tab:scope}
 \footnotesize
 \setlength{\tabcolsep}{5pt}
@@ -104,10 +105,10 @@ Following strict formal-verification discipline, Table~\ref{tab:scope} separates
 Odd-cubic minimax (Thm.~\ref{thm:cubic-minimax}) & Global minimax optimality on $[a,b]$ in any ordered field $K$ & Lean 4 kernel (exact) \\
 Odd-quintic LBs (Thm.~\ref{thm:quintic-lb}) & Universal single-step lower bounds $0.91739$ ($[10^{-2},1]$), $0.99135$ ($[10^{-3},1]$) & Lean 4 + Py/Julia \\
 8 \bfsixteen{} schedules (Thm.~\ref{thm:bf16-certs}) & Exact \bfsixteen{} bit encodings + continuous perturbed enclosures $[l_K, u_K]$ for all $x_0 \in [\varepsilon, 1+\eta_0]$, $|\xi_t| \le \rho$ & Lean 4 + Py/C99/Julia \\
-Polar Express blowups (Thm.~\ref{thm:ray-blowup}) & Exact \bfsixteen{}-rounded 5-step scalar blowups ($\ge 10^9$ for $x \ge 1.003$; $\ge 10^{10}$ for $x \ge 1.009$) & Lean 4 + Py/C99/Julia \\
-Inexact \& Momentum Muon PEP (Thms.~\ref{thm:inexact-pep}, \ref{thm:mom-pep}) & Nonconvex trajectory rates + 8 certified $c_+/c_-$ ratios over structured spectral-$L$-smooth models & Lean 4 kernel (abstract trajectory) \\
-1D $C^{1,1}_L$ Zero-Gap PEP (Thm.~\ref{thm:zero-gap-1d}) & Tight bound $\sqrt{2L\Delta_0/(2T+1)}$ + explicit global $C^{1,1}_L$ spline function $f : K \to K$ for all $T \ge 0$ & Lean 4 + Py/C99/Julia \\
-$48 \times 48$ CPU \& Blackwell GPU tests (Sec.~\ref{sec:empirical}) & End-to-end \bfsixteen{} GEMM polar error ($1024^2$--$4096^2$), 2-PI, \& exploratory single-seed 500-step GPT runs & Empirical NumPy / CUDA PyTorch \\
+Polar Express boundary (Thm.~\ref{thm:ray-blowup}) & Exact \bfsixteen{}-rounded 5-step scalar blowups ($\ge 10^9$ for $x \ge 1.003$; $\ge 10^{10}$ for $x \ge 1.009$) under estimator overshoot & Lean 4 + Py/C99/Julia \\
+Conditional Inexact \& Momentum Muon descent (Thms.~\ref{thm:inexact-pep}, \ref{thm:mom-pep}) & Telescoping / Lyapunov rates \emph{conditional} on assumed per-step \leanid{descent} (and \leanid{residual\_rec}) with abstract $c_-, c_+$, inhabited by stationary $g=0$; plus rational ratios $u_K/l_K$ & Lean 4 kernel (conditional on \leanid{descent}) \\
+1D $C^{1,1}_L$ Zero-Gap PEP (Thm.~\ref{thm:zero-gap-1d}) & \textbf{Only tight (zero-gap) PEP result:} 1D scalar sign-GD bound $\sqrt{2L\Delta_0/(2T+1)}$ + explicit global $C^{1,1}_L$ spline $f : K \to K$ for all $T \ge 0$ & Lean 4 + Py/C99/Julia \\
+$48 \times 48$ CPU \& Blackwell GPU tests (Sec.~\ref{sec:empirical}) & End-to-end \bfsixteen{} GEMM polar error ($1024^2$--$4096^2$), 2-PI, full GPT sweeps (incl.\ failures), \& 3-seed matched-LR FineWeb-10B runs & Empirical NumPy / CUDA PyTorch \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -238,12 +239,12 @@ Additionally, for R1, R3, and R5, global zero-blowup safety holds across the ent
 
 \begin{table}[htbp]
 \centering
-\caption{All eight Lean 4.37.0 certified IEEE-754 \bfsixteen{} schedules (zero coefficient rounding loss), exact rational terminal enclosures $[l_K, u_K]$, and Lean-certified PEP multiplicative overhead bounds $c_+/c_-$ (Section~\ref{sec:pep}).}
+\caption{All eight Lean 4.37.0 certified IEEE-754 \bfsixteen{} schedules (zero coefficient rounding loss), exact rational terminal enclosures $[l_K, u_K]$, and Lean-certified scalar envelope ratios $u_K/l_K$ ($c_+/c_-$ in the conditional descent bound of Section~\ref{sec:pep}).}
 \label{tab:schedules}
 \small
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
-\textbf{ID} & $K$ & $\varepsilon$ & $\eta_0$ & $\rho$ & \textbf{Exact Rational $[l_K, u_K]$} & \textbf{Decimal $[l_K, u_K]$} & \textbf{Cert.\ $c_+/c_-$} \\
+\textbf{ID} & $K$ & $\varepsilon$ & $\eta_0$ & $\rho$ & \textbf{Exact Rational $[l_K, u_K]$} & \textbf{Decimal $[l_K, u_K]$} & \textbf{Cert.\ $u_K/l_K$} \\
 \midrule
 R1 & 5 & $10^{-3}$ & $0\%$ & $0$ & $[8693/10000,\; 1411/1250]$ & $[0.8693,\; 1.1288]$ & $\le 1.299$ \\
 R2 & 5 & $10^{-3}$ & $2\%$ & $2^{-9}$ & $[477/625,\; 3057/2500]$ & $[0.7632,\; 1.2228]$ & $\le 1.603$ \\
@@ -288,10 +289,10 @@ Because $123^5 \approx 2.8 \times 10^{10}$ and $c_5 = 107/256 > 0$, step~5 surge
 Part (3) follows from \leanid{checkPerturbedSchedule\_sound} on the singleton $[1/1000, 1/1000]$.
 \end{proof}
 
-\begin{remark}[Scope of Theorem~\ref{thm:ray-blowup}]
-Theorem~\ref{thm:ray-blowup} applies specifically to the \bfsixteen{}-quantized coefficients of the published 5-step Polar Express schedule when an initial singular value exceeds $1.003$ (unpadded) or $1.009$ ($1.01$-padded).
-Evaluating Polar Express in FP32 coefficients or guaranteeing $\opnorm{X_0} \le 1$ (e.g., via Frobenius normalization $\hat{s} = \fnorm{M}$, which however shrinks all singular values by up to $\sqrt{r}$ and degrades conditioning) avoids this overshoot ray.
-Conversely, when fast power-iteration norm estimates introduce even $1\%$--$5\%$ overshoot in \bfsixteen{} kernels, our schedules R2--R8 provide formally certified forward-invariant basins with zero blowup.
+\begin{remark}[Scope of Theorem~\ref{thm:ray-blowup}: Robustness Boundary Under Estimator Normalization]
+Theorem~\ref{thm:ray-blowup} characterizes a \emph{robustness boundary under estimator-based spectral normalization} when \bfsixteen{}-quantized Polar Express receives an initial singular value exceeding $1.003$ (unpadded) or $1.009$ ($1.01$-padded).
+It is \emph{not} a defect of Polar Express as published under its own Frobenius normalization ($\hat{s} = \fnorm{M}$), which guarantees $\opnorm{X_0} \le 1$ by construction (and indeed Frobenius-normalized \bfsixteen{} Polar Express trains cleanly at $5.2622$ on \texttt{FineWeb-10B} and $1.2790$ on \texttt{enwik8}, with $0\%$ blowup at $\mathrm{scale}=1.000$ in Table~\ref{tab:blackwell}).
+Conversely, when fast power-iteration spectral estimators introduce $+1\%$--$+10\%$ overshoot in \bfsixteen{} kernels, schedules R2--R8 provide formally certified forward-invariant scalar basins up to their specified $\eta_0$ (though as Section~\ref{sec:empirical} documents transparently, real Transformer training can also produce transient overshoots exceeding $+10\%$).
 \end{remark}
 
 \begin{figure}[htbp]
@@ -308,9 +309,14 @@ Conversely, when fast power-iteration norm estimates introduce even $1\%$--$5\%$
 \label{fig:blowup}
 \end{figure}
 
-\section{Nonconvex Spectral-Smoothness PEP and Exact Zero-Gap Tightness}\label{sec:pep}
+\section{Conditional Nonconvex Descent Bounds and Exact 1D Zero-Gap PEP}\label{sec:pep}
 
-We now connect certified polynomial enclosures $[c_-, c_+]$ directly to nonconvex optimization convergence in \leanid{MuonCert/NonconvexPEP.lean}.
+We now formalize optimization convergence bounds in \leanid{MuonCert/NonconvexPEP.lean}.
+We draw a sharp distinction between two levels of formalization in this section:
+\begin{itemize}
+\item \textbf{Conditional trajectory bounds (Theorems~\ref{thm:inexact-pep} and~\ref{thm:mom-pep}):} \leanid{InexactMuonTrajectory} and \leanid{MomentumMuonTrajectory} are hypothesis bundles whose per-step descent inequality (\leanid{descent}, plus \leanid{residual\_rec} for momentum) and abstract positive constants $c_-, c_+$ are \emph{assumed}. Their Lean non-vacuity inhabitants (\leanid{inexactMuonTrajectory\_inhabited}, \leanid{momentumMuonTrajectory\_inhabited}) are the trivial stationary trajectory $g_k = 0$ (and $e_k = 0$). Lean proves the telescoping and Lyapunov consequences \emph{conditionally on} \leanid{descent}, and separately proves rational upper bounds on the scalar ratios $u_K/l_K$ of Table~\ref{tab:schedules}; Lean does \emph{not} derive that real matrix Muon or the \bfsixteen{} polynomial schedules satisfy \leanid{descent}, nor does it formally bind abstract $c_-, c_+$ to matrix-level \bfsixteen{} GEMM iterates.
+\item \textbf{Unconditional tight zero-gap PEP (Theorem~\ref{thm:zero-gap-1d}):} The \emph{only} tight (zero-duality-gap) PEP theorem in \leanid{MuonCert} is the 1D scalar $C^{1,1}_L$ ($F_{-L,L}$) sign-GD theorem over genuine global smooth functions \leanid{SmoothFunction1D K}, where both upper bound and matching piecewise-quadratic sawtooth spline are formally proved in Lean without extra descent assumptions.
+\end{itemize}
 
 \subsection{Universal Tail Leakage and SVD Nuclear-Norm Alignment}
 
@@ -328,43 +334,44 @@ x P(x) \ge c_- x - \frac{c_-^2}{4 \alpha}.
 \end{enumerate}
 \end{proposition}
 
-\subsection{Inexact Muon and Momentum-Muon Nonconvex PEP Bounds}
+\subsection{Conditional Inexact Muon and Momentum-Muon Descent Bounds}
 
-Consider a spectral-$L$-smooth nonconvex objective $f$ bounded below by $f_*$, meaning
+Motivating the abstract trajectory assumptions informally, consider a spectral-$L$-smooth nonconvex objective $f$ bounded below by $f_*$, meaning
 \[
 f(W_{k+1}) \le f(W_k) + \langle G_k, W_{k+1} - W_k \rangle + \frac{L}{2} \opnorm{W_{k+1} - W_k}^2.
 \]
-For an inexact $(c_-, c_+)$-polar step $W_{k+1} = W_k - \eta O_k$ satisfying $\langle G_k, O_k \rangle \ge c_- \nucnorm{G_k}$ (Proposition~\ref{prop:svd-align}) and $\opnorm{O_k} \le c_+$ (Theorem~\ref{thm:bf16-certs}), the per-step descent inequality reads
+If an inexact $(c_-, c_+)$-polar step $W_{k+1} = W_k - \eta O_k$ satisfies $\langle G_k, O_k \rangle \ge c_- \nucnorm{G_k}$ (cf.\ Proposition~\ref{prop:svd-align} in exact arithmetic) and $\opnorm{O_k} \le c_+$, then one obtains the per-step descent inequality
 \begin{equation}\label{eq:inexact-descent}
 f(W_{k+1}) \le f(W_k) - \eta c_- \nucnorm{G_k} + \frac{L \eta^2 c_+^2}{2}.
 \end{equation}
-We package \eqref{eq:inexact-descent} and its positivity invariants into \leanid{InexactMuonTrajectory K}, proved non-vacuous via \leanid{inexactMuonTrajectory\_inhabited} over \leanid{QField}.
+In Lean 4, we package \eqref{eq:inexact-descent} (as the assumed field \leanid{descent}) together with positivity invariants and abstract constants $c_-, c_+ > 0$ into the hypothesis bundle \leanid{InexactMuonTrajectory K}, witnessed non-vacuous by the trivial stationary trajectory $g_k = 0$ (\leanid{inexactMuonTrajectory\_inhabited} over \leanid{QField}).
+Lean does \emph{not} formally derive \eqref{eq:inexact-descent} for matrix Muon or \bfsixteen{} GEMM schedules; Theorem~\ref{thm:inexact-pep} is strictly conditional on \leanid{tr.descent}.
 
-\begin{theorem}[Inexact Muon Nonconvex Descent and Certified Polar Penalty]\label{thm:inexact-pep}
-For any ordered field $K$, any \leanid{tr : InexactMuonTrajectory K}, and any horizon $T \ge 1$ with $\Delta_0 = f_0 - f_*$:
+\begin{theorem}[Conditional Inexact Muon Descent and Certified Envelope Ratios]\label{thm:inexact-pep}
+For any ordered field $K$, any hypothesis bundle \leanid{tr : InexactMuonTrajectory K} (assuming \leanid{tr.descent} with abstract constants $c_-, c_+ > 0$), and any horizon $T \ge 1$ with $\Delta_0 = f_0 - f_*$:
 \begin{enumerate}
-\item (\leanid{inexact\_muon\_descent\_telescope}) There exists an iterate $k < T$ satisfying
+\item (\leanid{inexact\_muon\_descent\_telescope}) Conditionally on \leanid{tr.descent}, there exists an iterate $k < T$ satisfying
 \[
-\nucnorm{G_k} \le \frac{\Delta_0}{T \eta c_-} + \frac{L \eta c_+^2}{2 c_-}.
+\mathrm{tr.gNorm}(k) \le \frac{\Delta_0}{T \eta c_-} + \frac{L \eta c_+^2}{2 c_-}.
 \]
-\item (\leanid{inexact\_muon\_optimal\_stepsize\_rate}) If $R > 0$ satisfies $R^2 = 2 L \Delta_0 / T$ and $\eta = R / (L c_+)$, then there exists $k < T$ satisfying
+\item (\leanid{inexact\_muon\_optimal\_stepsize\_rate}) If $R > 0$ satisfies $R^2 = 2 L \Delta_0 / T$ and $\eta = R / (L c_+)$, then conditionally on \leanid{tr.descent} there exists $k < T$ satisfying
 \[
-\nucnorm{G_k} \le \frac{c_+}{c_-} R = \frac{c_+}{c_-} \sqrt{\frac{2 L \Delta_0}{T}}.
+\mathrm{tr.gNorm}(k) \le \frac{c_+}{c_-} R = \frac{c_+}{c_-} \sqrt{\frac{2 L \Delta_0}{T}}.
 \]
 \end{enumerate}
-Moreover, the eight certified \bfsixteen{} schedules R1--R8 satisfy the exact ratio upper bounds $c_+/c_-$ recorded in Table~\ref{tab:schedules} (\leanid{bf16\_*\_pep\_penalty}), achieving $c_+/c_- \le 1.017$ for R5 ($1.7\%$ overhead relative to exact SVD), $1.035$ for 3-step R7 ($40\%$ fewer FLOPs), and $1.058$ for 4-step R6 ($20\%$ fewer FLOPs).
+Separately, the scalar certified enclosures $[l_K, u_K]$ of the eight \bfsixteen{} schedules R1--R8 satisfy the exact rational ratio bounds $u_K/l_K$ recorded in Table~\ref{tab:schedules} (\leanid{bf16\_*\_pep\_penalty}), down to $1.017$ for R5, $1.035$ for 3-step R7 ($40\%$ fewer NS GEMMs), and $1.058$ for 4-step R6 ($20\%$ fewer NS GEMMs).
 \end{theorem}
 
-For EMA Momentum-Muon ($M_k = \beta M_{k-1} + (1 - \beta) G_k$, residual $E_k = M_k - G_k$, $0 \le \beta < 1$), we model the standard spectral-$L$-smooth residual recurrence $\nucnorm{E_{k+1}} \le \beta \nucnorm{E_k} + \beta L \eta c_+$ and momentum-aligned descent
+Similarly, for EMA Momentum-Muon ($M_k = \beta M_{k-1} + (1 - \beta) G_k$, residual $E_k = M_k - G_k$, $0 \le \beta < 1$), we package the assumed residual recurrence $e_{k+1} \le \beta e_k + \beta L \eta c_+$ (\leanid{residual\_rec}) and assumed momentum-aligned descent
 \[
-f_{k+1} \le f_k - \eta c_- \nucnorm{G_k} + \eta (c_- + c_+) \nucnorm{E_k} + \frac{L \eta^2 c_+^2}{2}
+f_{k+1} \le f_k - \eta c_- g_k + \eta (c_- + c_+) e_k + \frac{L \eta^2 c_+^2}{2}
 \]
-via \leanid{MomentumMuonTrajectory K} (explicitly inhabited by \leanid{momentumMuonTrajectory\_inhabited}).
+(\leanid{descent}) into the hypothesis bundle \leanid{MomentumMuonTrajectory K} (witnessed non-vacuous by the trivial stationary trajectory $g_k = e_k = 0$ via \leanid{momentumMuonTrajectory\_inhabited}).
 
-\begin{theorem}[Momentum-Muon Lyapunov Descent]\label{thm:mom-pep}
-For any \leanid{tr : MomentumMuonTrajectory K} and any $T \ge 1$, the exact Lyapunov potential $\Phi_k = (f_k - f_*) + \frac{\eta(c_- + c_+)}{1 - \beta} \nucnorm{E_k}$ yields an iterate $k < T$ satisfying (\leanid{momentum\_muon\_lyapunov\_descent}):
+\begin{theorem}[Conditional Momentum-Muon Lyapunov Descent]\label{thm:mom-pep}
+Conditionally on \leanid{tr.descent} and \leanid{tr.residual\_rec} for any \leanid{tr : MomentumMuonTrajectory K} and any $T \ge 1$, the exact Lyapunov potential $\Phi_k = (f_k - f_*) + \frac{\eta(c_- + c_+)}{1 - \beta} e_k$ yields an iterate $k < T$ satisfying (\leanid{momentum\_muon\_lyapunov\_descent}):
 \[
-\nucnorm{G_k} \le \frac{\Delta_0}{T \eta c_-} + \frac{L \eta c_+^2}{2 c_-} + \frac{c_- + c_+}{c_- (1 - \beta)} \left(\frac{\nucnorm{E_0}}{T} + \beta L \eta c_+\right).
+g_k \le \frac{\Delta_0}{T \eta c_-} + \frac{L \eta c_+^2}{2 c_-} + \frac{c_- + c_+}{c_- (1 - \beta)} \left(\frac{e_0}{T} + \beta L \eta c_+\right).
 \]
 \end{theorem}
 
@@ -425,7 +432,7 @@ Extending this exact zero-gap interpolation analysis from 1D / rank-1 trajectori
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/fig3_pep_rates.pdf}
-\caption{(a) Exact zero-gap 1D $F_{-L,L}$ PEP bound $\sqrt{2L\Delta_0/(2T+1)}$ (Theorem~\ref{thm:zero-gap-1d}) versus the classical descent lemma $\sqrt{2L\Delta_0/T}$, with explicit matching lower-bound witnesses; (b) Lean-certified inexact Muon PEP overhead bounds $c_+/c_-$ from Table~\ref{tab:schedules}.}
+\caption{(a) Exact zero-gap 1D scalar $F_{-L,L}$ PEP bound $\sqrt{2L\Delta_0/(2T+1)}$ (Theorem~\ref{thm:zero-gap-1d}, the only tight PEP result in \leanid{MuonCert}) versus the classical descent lemma $\sqrt{2L\Delta_0/T}$, with explicit matching sawtooth witnesses; (b) Lean-certified scalar envelope ratios $u_K/l_K$ ($c_+/c_-$) from Table~\ref{tab:schedules} appearing in the conditional descent bound (Theorem~\ref{thm:inexact-pep}).}
 \label{fig:pep}
 \end{figure}
 
@@ -435,7 +442,7 @@ Extending this exact zero-gap interpolation analysis from 1D / rank-1 trajectori
 
 To eliminate single-implementation trust, every certificate artifact is independently verified by four distinct toolchains:
 \begin{enumerate}
-\item \textbf{Lean 4.37.0 kernel (\leanid{MuonCert}):} zero Mathlib, zero \leanid{sorry}, zero \leanid{native\_decide}; \leanid{MuonCert/Audit.lean} executes \leanid{\#print axioms} on all 168/168 public theorems (52 axiom-free; remaining 116 depend strictly on a subset of \leanid{\{propext, Classical.choice, Quot.sound\}}).
+\item \textbf{Lean 4.37.0 kernel (\leanid{MuonCert}):} zero Mathlib, zero \leanid{sorry}, zero \leanid{native\_decide}; \leanid{MuonCert/Audit.lean} executes \leanid{\#print axioms} on all 168/168 public theorems---explicitly \textbf{76 domain theorems} (16 \leanid{BF16Certificates}, 7 \leanid{ChebyshevMinimax}, 14 \leanid{OddPolyBernstein}, 39 \leanid{NonconvexPEP}) plus \textbf{92 generic \leanid{OrderedField}/\leanid{QRat} foundation lemmas} (52 axiom-free; remaining 116 depending strictly on a subset of \leanid{\{propext, Classical.choice, Quot.sound\}}). CI enforces exact declared-vs-audited public theorem-name set equality via a namespace-stack parser.
 \item \textbf{Python stdlib zero-float verifier (\leanid{verifiers/python/verify\_muon\_certs.py}):} AST-audited for zero float literals, zero \leanid{float()} calls, and zero floating-point imports; re-verifies all 8/8 \bfsixteen{} hex schedules against \leanid{BF16Certificates.lean}, both ray-blowups, the Keller Jordan witness, both Chebyshev lower bounds, and 51/51 global $C^{1,1}_L$ sawtooth spline witnesses (including all-pairs Taylor and full $F_{-L,L}$ interpolation checks) in exact \leanid{fractions.Fraction}.
 \item \textbf{Strict ISO C99 \leanid{-pedantic -Werror} verifier (\leanid{verifiers/c99/verify\_muon\_certs.c}):} pure ISO C99 with zero compiler extensions (no \leanid{\_\_int128}) and zero \leanid{float}/\leanid{double} types; uses a self-contained 256-bit exact signed integer core (\leanid{U256}/\leanid{I256}) over standard \leanid{<stdint.h>} to cross-check \bfsixteen{} bit-decoding, both ray-blowups, 101/101 full $C^{1,1}_L$ zero-gap PEP trajectories, and 4/4 negative tampers.
 \item \textbf{Pure-stdlib Julia verifier} (\leanid{verifiers/}\allowbreak\leanid{julia/}\allowbreak\leanid{verify\_muon\_certs.jl}): zero-float \leanid{Rational\{BigInt\}} cross-check of \bfsixteen{} hex decoding, Bernstein enclosures, ray-blowups, Chebyshev lower bounds, 51/51 full $C^{1,1}_L$ zero-gap PEP trajectories, and negative tampers.
@@ -491,11 +498,11 @@ As illustrated in Figure~\ref{fig:empirical}, $1.01$-padded \bfsixteen{} Polar E
 
 To validate our certified schedules on production Tensor-Core hardware, we ran \leanid{experiments/}\allowbreak\leanid{eval\_pytorch\_muon\_gpu.py} natively on an NVIDIA RTX PRO 6000 Blackwell Workstation GPU (\leanid{sm\_120}, 95.0\,GB VRAM, PyTorch~2.8.0+cu129, CUDA~12.9, $\approx 338$\,TFLOP/s \bfsixteen{} GEMM), storing all 16-bit schedule words directly via \leanid{torch.uint16.view(torch.bfloat16)}.
 
-\subsubsection{$1024\times 1024$ Exact Threshold, $2048\times 2048$ Power Iteration, and $4096\times 4096$ Timing}
+\subsubsection{$1024\times 1024$ Boundary Confirmation, $2048\times 2048$ Power Iteration, and $4096\times 4096$ Timing}
 Table~\ref{tab:blackwell} summarizes hardware matrix results recorded in \leanid{data/}\allowbreak\leanid{gpu\_rtx\_pro\_6000\_results.json}:
 \begin{itemize}
-\item \textbf{Exact Lean~4 threshold confirmed on hardware ($1024\times 1024$, $\mathrm{scale}=1.009$, 10 trials):} Both unpadded and $1.01$-padded Polar Express blow up on $100\%$ of trials, whereas R3 achieves $0\%$ blowup with median $\opnorm{UU^\top - I} = 0.5660$ ($32.6\%$ tighter than Keller Jordan's $0.8398$). In the clean regime ($\mathrm{scale}=1.000$), R1 ($0.4185$) improves on $1.01$-padded Polar Express ($0.4500$) and Keller Jordan ($0.8434$). At $\kappa = 10^2, \eta_0 = 10\%$, R5 achieves $0\%$ blowup and $0.0191$ error ($29.5\times$ tighter than Keller Jordan's $0.5630$).
-\item \textbf{2-step power iteration ($2048\times 2048$, 25 trials, $\kappa = 10^2$):} Empirical 2-step power iteration produces true spectral-norm overshoots in $[1.0940, 1.1378]$ (median $1.1130$). Consequently, $1.01$-padded Polar Express under 2-step PI blows up $100\%$ of the time, while R5 attains $0\%$ blowup and median error $0.0162$ --- $38.9\times$ tighter than Frobenius-normalized Polar Express ($0.6303$) and $34.8\times$ tighter than Keller Jordan ($0.5644$).
+\item \textbf{Exact Lean~4 overshoot boundary confirmed on hardware ($1024\times 1024$, $\mathrm{scale}=1.009$, 10 trials):} Evaluated directly at the certified $+0.9\%$ boundary of Theorem~\ref{thm:ray-blowup}, both unpadded and $1.01$-padded \bfsixteen{} Polar Express blow up on $100\%$ of trials, whereas R3 achieves $0\%$ blowup with median $\opnorm{UU^\top - I} = 0.5660$ ($32.6\%$ tighter than Keller Jordan's $0.8398$). In the clean regime ($\mathrm{scale}=1.000$, where Frobenius normalization keeps $\opnorm{X_0}\le 1$), $1.01$-padded Polar Express has $0\%$ blowup ($0.4500$), R1 attains $0.4185$, and Keller Jordan attains $0.8434$. At $\kappa = 10^2, \eta_0 = 10\%$, R5 achieves $0\%$ blowup and $0.0191$ error ($29.5\times$ tighter than Keller Jordan's $0.5630$).
+\item \textbf{2-step power iteration vs.\ Frobenius normalization ($2048\times 2048$, 25 trials, $\kappa = 10^2$):} Empirical 2-step power iteration produces true spectral-norm overshoots in $[1.0940, 1.1378]$ (median $1.1130$). Because these overshoots exceed $+5\%$, not only $1.01$-padded Polar Express (2-PI) but also our narrower $+5\%$-basin schedules R3 (2-PI) and R6 (2-PI) suffer $100\%$ blowup. Only R5 ($+10\%$ basin) and Keller Jordan survive 2-step PI with $0\%$ blowup: R5 attains median error $0.0162$, which is $34.8\times$ tighter than matched 2-step PI Keller Jordan ($0.5644$) and $38.9\times$ tighter than Frobenius-normalized Polar Express ($0.6303$). We emphasize that the $38.9\times$ ratio compares R5 under \emph{power-iteration} normalization against Polar Express under \emph{Frobenius} normalization, so the gap relative to Frobenius Polar Express stems primarily from the normalizer (Frobenius scaling compresses small singular values by up to $\sqrt{r}$) rather than the polynomial alone.
 \item \textbf{CUDA-event wall-clock speedups ($4096\times 4096$, 40 timed calls):} Relative to 5-step Polar Express ($6.097$\,ms/call, $338.1$\,TFLOP/s), 4-step R6 executes in $4.914$\,ms ($1.241\times$ faster) and 3-step R7 executes in $3.691$\,ms ($1.652\times$ faster).
 \end{itemize}
 
@@ -522,19 +529,20 @@ Ours R7 Ultra-3 (3-step) & $0\% / 0.9998$ & $0\% / 0.9998$ & $0\% / 0.9460$ & --
 \end{tabular}}
 \end{table}
 
-\subsubsection{Exploratory 85.5M-Parameter Causal GPT Pretraining on \texttt{enwik8}}
-We pretrain a 12-layer causal GPT Transformer ($85{,}543{,}680$ parameters, $d_{\mathrm{model}}=768$, 12 heads, RMSNorm, SwiGLU, Flash SDPA, batch size 64, context length 256) in native CUDA \bfsixteen{} autocast for a single-seed exploratory horizon of 500 steps ($8.2\mathrm{M}$ tokens $= 0.09$ epoch of \texttt{enwik8}'s $90\mathrm{M}$-byte training split, strictly preventing overfitting; evaluated on $5\mathrm{M}$ held-out bytes in \leanid{data/}\allowbreak\leanid{gpu\_rtx\_pro\_6000\_enwik8.json}).
+\subsubsection{Exploratory 85.5M-Parameter Causal GPT Pretraining on \texttt{enwik8} and \texttt{TinyShakespeare}}
+We pretrain a 12-layer causal GPT Transformer ($85{,}543{,}680$ parameters, $d_{\mathrm{model}}=768$, 12 heads, RMSNorm, SwiGLU, Flash SDPA, batch size 64, context length 256) in native CUDA \bfsixteen{} autocast for single-seed exploratory runs on \texttt{enwik8} (500 steps $= 8.2\mathrm{M}$ tokens $= 0.09$ epoch, zero overfitting; \leanid{data/}\allowbreak\leanid{gpu\_rtx\_pro\_6000\_enwik8.json}) and \texttt{TinyShakespeare} (350 steps in \leanid{data/}\allowbreak\leanid{gpu\_rtx\_pro\_6000\_results.json} and 400 steps in \leanid{data/}\allowbreak\leanid{gpu\_rtx\_pro\_6000\_gpt\_warm\_pi.json}).
 As shown in Table~\ref{tab:enwik8}:
 \begin{itemize}
-\item Under standard Frobenius normalization ($\mathrm{lr}_{\mathrm{Muon}} = 0.02$), all Muon variants dramatically outperform AdamW ($1.5708$ nats / $2.266$\,bpb).
-Our clean schedule R1 reaches $1.2760$ nats ($1.841$\,bpb), improving on $1.01$-padded Polar Express ($1.2790$ nats / $1.845$\,bpb) at matched throughput ($\approx 169\mathrm{k}$\,tok/s); R3 leads early pretraining at steps 100 and 200 ($1.6169$) while carrying a certified $+5\%$ overshoot basin; and 4-step R6 reaches $1.2926$ nats ($1.865$\,bpb) at $175{,}373$\,tok/s ($+3.6\%$ end-to-end pretraining throughput).
-Keller Jordan attains $1.2695$ nats ($1.831$\,bpb) at step 500 under Frobenius scaling, reflecting its steep linear gain on tiny singular values compressed by $\fnorm{M}$ (while on TinyShakespeare before overfitting, our R6 Fast-4 achieved the lowest validation peak $1.5439$ vs.\ R1 $1.5457$, Keller Jordan $1.5463$, and Polar Express $1.5590$).
-\item When switching directly to warm-started 2-step power iteration without QK-Norm ($\mathrm{lr}=0.005$), full-rank unit-singular-value updates inflate attention logits and trigger divergence across all tested schedules between steps 30 and 40 (with $1.01$-padded Polar Express failing earliest at step 30), confirming that deploying spectral-norm Muon in deep Transformers requires standard logit-control mechanisms (such as QK-Norm or smaller spectral learning rates) alongside overshoot-hardened polynomials.
+\item \textbf{Frobenius \texttt{enwik8} ($\mathrm{lr}_{\mathrm{Muon}} = 0.02$):} All Muon variants outperform AdamW ($1.5708$ nats / $2.266$\,bpb).
+\textbf{Keller Jordan (Frob, 5-step) achieves the lowest validation loss at $1.2695$ nats ($1.831$\,bpb)}, beating R1 Clean ($1.2760$ nats / $1.841$\,bpb), $1.01$-padded Polar Express ($1.2790$ nats / $1.845$\,bpb), R3 Robust-5\% ($1.2815$ nats / $1.849$\,bpb; fastest at steps 100 and 200), and 4-step R6 Fast-4 ($1.2926$ nats / $1.865$\,bpb).
+R6 Fast-4 runs $+3.6\%$ faster end-to-end ($175{,}373$\,tok/s vs.\ $169{,}025$--$169{,}349$\,tok/s), but incurs a clear validation-loss penalty ($+0.017$ nats vs.\ R1, $+0.023$ nats vs.\ Keller Jordan, $+0.014$ nats vs.\ Polar Express).
+\item \textbf{Frobenius \texttt{TinyShakespeare} ($\mathrm{lr}_{\mathrm{Muon}} = 0.02$):} In the 350-step run (\leanid{gpu\_rtx\_pro\_6000\_results.json}), Keller Jordan ($1.5643$ final; $1.5349$ best at step 290) also beats R1 ($1.5790$; best $1.5432$), Polar Express ($1.5831$; best $1.5468$), and AdamW ($1.7597$). In the 400-step run (\leanid{gpu\_rtx\_pro\_6000\_gpt\_warm\_pi.json}), overfitting separates final losses (R7 $1.5675$, R6 $1.5869$, AdamW $1.6121$, KJ $1.6310$, R1 $1.6464$, PE $1.6559$; pre-overfit peaks R6 $1.5439$, R1 $1.5457$, KJ $1.5463$, PE $1.5590$).
+\item \textbf{Universal divergence of all 2-PI runs (and unguarded Warm 1-PI):} Under 2-step power iteration, \emph{every} tested schedule diverges: on \texttt{TinyShakespeare} (350 steps), Polar Express hits \texttt{NaN} at step 0 and R3, R5, and R6 all hit \texttt{NaN} at step 1; on \texttt{enwik8} (Warm 2-PI, $\mathrm{lr}=0.005$), every schedule hits \texttt{NaN} between steps 30 and 40 (PE step 30, R6 step 34, R3 step 37, R5 step 39, KJ step 40); on \texttt{TinyShakespeare} Warm 1-PI (400 steps), KJ/R3/R5/R6/R7 hit \texttt{NaN} at steps 23/19/22/20/72 and PE stalls at $5.5312$. Thus certified polynomial overshoot robustness does \emph{not} rescue unnormalized or under-estimated 2-PI regimes in GPT training.
 \end{itemize}
 
 \begin{table}[htbp]
 \centering
-\caption{Zero-overfitting exploratory single-seed 85.5M-parameter GPT pretraining on \texttt{enwik8} (500 steps $= 8.2\mathrm{M}$ tokens $= 0.09$ epoch, NVIDIA RTX PRO 6000 Blackwell, CUDA \bfsixteen{}).}
+\caption{Zero-overfitting exploratory single-seed 85.5M-parameter GPT pretraining on \texttt{enwik8} (500 steps $= 8.2\mathrm{M}$ tokens $= 0.09$ epoch, NVIDIA RTX PRO 6000 Blackwell, CUDA \bfsixteen{}; $\mathrm{lr}_{\mathrm{Muon}}=0.02$ for all Frob Muon runs). All Warm 2-PI runs ($\mathrm{lr}=0.005$) diverge to \texttt{NaN} at steps 30--40.}
 \label{tab:enwik8}
 \footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -544,43 +552,101 @@ Keller Jordan attains $1.2695$ nats ($1.831$\,bpb) at step 500 under Frobenius s
 \textbf{Optimizer (85.5M GPT, CUDA BF16)} & \textbf{Val @ 100} & \textbf{Val @ 200} & \textbf{Val @ 500} & \textbf{BPB @ 500} & \textbf{Throughput} \\
 \midrule
 AdamW (baseline, $\mathrm{lr}=6\times 10^{-4}$) & $2.6038$ & $2.2835$ & $1.5708$ & $2.266$ & $219{,}093$\,tok/s \\
-Polar Express 1.01 (Frob, 5-step) & $2.1104$ & $1.6191$ & $1.2790$ & $1.845$ & $169{,}349$\,tok/s \\
-Ours R1 Clean (Frob, 5-step) & $2.1103$ & $1.6207$ & $\mathbf{1.2760}$ & $\mathbf{1.841}$ & $169{,}025$\,tok/s \\
-Ours R3 Robust-5\% (Frob, 5-step) & $\mathbf{2.1011}$ & $\mathbf{1.6169}$ & $1.2815$ & $1.849$ & $168{,}943$\,tok/s \\
-Ours R6 Fast-4 (Frob, 4-step) & $2.1599$ & $1.6691$ & $1.2926$ & $1.865$ & $\mathbf{175{,}373}$\,tok/s \\
-Keller Jordan (Frob, 5-step) & $2.1247$ & $1.6243$ & $1.2695$ & $1.831$ & $169{,}330$\,tok/s \\
+Keller Jordan (Frob, 5-step, $\mathrm{lr}=0.02$) & $2.1247$ & $1.6243$ & $\mathbf{1.2695}$ & $\mathbf{1.831}$ & $169{,}330$\,tok/s \\
+Ours R1 Clean (Frob, 5-step, $\mathrm{lr}=0.02$) & $2.1103$ & $1.6207$ & $1.2760$ & $1.841$ & $169{,}025$\,tok/s \\
+Polar Express 1.01 (Frob, 5-step, $\mathrm{lr}=0.02$) & $2.1104$ & $1.6191$ & $1.2790$ & $1.845$ & $169{,}349$\,tok/s \\
+Ours R3 Robust-5\% (Frob, 5-step, $\mathrm{lr}=0.02$) & $2.1011$ & $1.6169$ & $1.2815$ & $1.849$ & $168{,}943$\,tok/s \\
+Ours R6 Fast-4 (Frob, 4-step, $\mathrm{lr}=0.02$) & $2.1599$ & $1.6691$ & $1.2926$ ($+0.017$ vs R1) & $1.865$ & $175{,}373$\,tok/s ($+3.6\%$) \\
+All 5 schedules (Warm 2-PI, $\mathrm{lr}=0.005$) & \multicolumn{5}{c}{\texttt{NaN} @ steps 30 (PE), 34 (R6), 37 (R3), 39 (R5), 40 (KJ)} \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-\subsubsection{Exploratory 162.2M-Parameter Modern GPT-2 Pretraining on \texttt{FineWeb-10B} with QK-Norm}
-To evaluate spectral-norm Muon in a modern \texttt{modded-nanogpt} Transformer architecture, we pretrain a 12-layer, $162{,}201{,}600$-parameter GPT-2 model ($d_{\mathrm{model}}=768$, 6 heads of dimension 128, RoPE, QK-Norm, ReLU$^2$ MLP, zero-initialized residual projections, logit softcap 30, vocabulary 50{,}304, compiled with \leanid{torch.compile}) on the official \texttt{kjj0/fineweb10B-gpt2} shards ($100\mathrm{M}$ train / $100\mathrm{M}$ val tokens; immutable HuggingFace revision \leanid{889765ea1f90}, unchanged since September 2024; \leanid{experiments/eval\_fineweb\_qknorm\_gpt.py} pins this revision and verifies exact SHA-256 digests of both shards; single-seed exploratory runs of 500 steps $\times 32{,}768$ tok/step $= 16.38\mathrm{M}$ tokens per configuration).
-Because single-vector power iteration can suffer transient overshoot when a layer's top singular subspace rotates abruptly (observed empirically across \leanid{gpu\_rtx\_pro\_6000\_fineweb\_warm\_pi.json}), we pair spectral normalization with lightweight warm-started Block-4 subspace iteration (4 columns: previous singular vector plus 3 random probes, 4 iterations, $1.05\times$ safety divisor) in \leanid{data/}\allowbreak\leanid{gpu\_rtx\_pro\_6000\_fineweb\_final\_showdown.json}.
-While the small numerical validation-loss differences between stable schedules across a single 500-step seed should be treated as exploratory pending multi-seed longer-horizon replication, Table~\ref{tab:fineweb} and Figure~\ref{fig:blackwell}(b) cleanly confirm our structural stability predictions end-to-end:
+\subsubsection{162.2M-Parameter Modern GPT-2 on \texttt{FineWeb-10B}: Full Exploratory Sweep \& Controlled 3-Seed Matched-LR Comparison}
+To evaluate spectral-norm Muon in a modern \texttt{modded-nanogpt} Transformer architecture, we pretrain a 12-layer, $162{,}201{,}600$-parameter GPT-2 model ($d_{\mathrm{model}}=768$, 6 heads of dimension 128, RoPE, QK-Norm, ReLU$^2$ MLP, zero-initialized residual projections, logit softcap 30, vocabulary 50{,}304, compiled with \leanid{torch.compile}) on pinned official \texttt{kjj0/fineweb10B-gpt2} shards ($100\mathrm{M}$ train / $100\mathrm{M}$ val tokens; immutable HuggingFace revision \leanid{889765ea1f90}, exact SHA-256 digests verified; 500 steps $\times 32{,}768$ tok/step $= 16.38\mathrm{M}$ tokens per run).
+
+\paragraph{Full disclosure of exploratory normalizer sweep and failures (forking paths).}
+Before obtaining stable spectral-norm runs, we explored four increasingly conservative power-iteration normalizers across five archived JSON logs (\leanid{gpu\_rtx\_pro\_6000\_fineweb\_qknorm.json}, \leanid{fineweb\_warm\_pi.json}, \leanid{fineweb\_warm3pi.json}, \leanid{fineweb\_block\_pi.json}, and \leanid{fineweb\_final\_showdown.json}), summarized completely in Table~\ref{tab:fineweb-sweep}:
 \begin{itemize}
-\item \textbf{R5 trains cleanly with zero blowups and the lowest observed loss ($5.1273$ nats):} across all $24{,}000$ matrix updates ($500\text{ steps} \times 48\text{ layers}$), R5 leads at every checkpoint from step~200 through step~500 in this run, outperforming spectral Keller Jordan ($5.1410$), Frobenius Keller Jordan ($5.2011$), Frobenius Polar Express ($5.2622$, surpassing Polar Express's 500-step $82.4$\,s loss already at step~400 in $77.5$\,s wall-clock time), and AdamW ($6.4221$).
-\item \textbf{Polar Express $1.01$-pad still blows up under Block-4 PI + $1.05\times$ padding:} even with an extra $1.05\times$ divisor stacked on top of its built-in $1.01$ scaling, \bfsixteen{} Polar Express hits \leanid{NS\_BLOWUP} at step~26 on layer~14 (effective overshoot $1.0488$, matching Theorem~\ref{thm:ray-blowup}); unpadded Block-4 3-PI fails even earlier at step~2 ($1.0260$).
-\item \textbf{3-step R7 ($-40\%$ Newton--Schulz GEMMs) completes stably ahead of both 5-step Frobenius baselines:} with zero blowups across all 500 steps, 3-step R7 reaches $5.1654$ nats ($95.7$\,s), outperforming both 5-step Frobenius Keller Jordan ($5.2011$) and 5-step Frobenius Polar Express ($5.2622$) in this run. (Narrower $+5\%$-certified schedules R3 and R6 remain stable past step~100 before encountering isolated $>1.13$ transient overshoots at steps 113 and 117, underscoring the practical value of R5/R7's wider $+10\%$ certified basins.)
+\item \textbf{Certified overshoot basins were exceeded in real GPT training:} Across Warm 1-PI (both eager, where all 6 schedules fail at step 1, and compiled, where all 6 fail by step 36), Warm 3-PI (where all 8 runs fail by step 40 with overshoots $1.03$--$2.33$), and unpadded Block-4 3-PI (where R3 fails at step 23 with overshoot $1.1158$, R5 at step 56 with $1.2366$, R6 at step 2 with $1.0694$, R7 at step 107 with $1.1557$, and R5 at $\mathrm{lr}=0.030$ at step 172 with $1.2435$), abrupt singular-subspace rotations generated isolated overshoots ($1.11$--$1.89$) exceeding the certified $+5\%$/$+10\%$ basins of R3--R7.
+\item \textbf{Uncertified Keller Jordan survived where certified schedules failed:} Under unpadded Block-4 3-PI ($\mathrm{lr}=0.020$), uncertified Keller Jordan survived all 500 steps ($5.1423$, $\mathrm{ov}_{\max}=1.0444$) while PE, R3, R5, R6, and R7 all blew up. Under Block-4 4-PI + $1.05\times$ safety divisor (\leanid{fineweb\_final\_showdown.json}), R3 ($\mathrm{lr}=0.017$) still blew up at step 113 ($\mathrm{ov}=1.1749$), R6 ($\mathrm{lr}=0.017$) blew up at step 117 ($\mathrm{ov}=1.1329$), and PE 1.01 ($\mathrm{lr}=0.017$) blew up at step 26 ($\mathrm{ov}=1.0488$), whereas Keller Jordan ($\mathrm{lr}=0.020$, $5.1410$), R7 ($\mathrm{lr}=0.020$, $5.1654$), and R5 ($\mathrm{lr}=0.017$, $5.1273$) completed cleanly.
+\item \textbf{Forking paths and unmatched learning rates in the archived exploratory run:} The normalizer search stopped at Block-4 4-PI + $1.05\times$, the first configuration where R5 and R7 completed cleanly. Moreover, as Table~\ref{tab:fineweb} explicitly discloses, the archived single-seed showdown used \emph{unmatched} learning rates (R5 at $\mathrm{lr}=0.017$ vs.\ Keller Jordan at $\mathrm{lr}=0.020$, a $0.0137$-nat difference on a single seed). Crucially, the dominant validation-loss gain over Frobenius Muon ($5.20 \to 5.14$, roughly $0.06$ nats) is driven by switching from Frobenius normalization to Block-4 PI spectral normalization---a gain that Keller Jordan receives identically ($5.2011 \to 5.1410$)---not by the certified polynomial alone.
 \end{itemize}
 
 \begin{table}[htbp]
 \centering
-\caption{Exploratory single-seed 162.2M-parameter modern GPT-2 (RoPE + QK-Norm + ReLU$^2$ + Softcap 30, \leanid{torch.compile}) on pinned \texttt{FineWeb-10B} (\leanid{889765ea1f90}, $500\text{ steps} = 16.38\mathrm{M}$ tokens, NVIDIA RTX PRO 6000 Blackwell, CUDA \bfsixteen{}).}
-\label{tab:fineweb}
+\caption{Complete disclosure of all exploratory \texttt{FineWeb-10B} 162.2M GPT-2 normalizer sweeps (single seed, 500 steps, NVIDIA RTX PRO 6000 Blackwell). Every failure and blowup overshoot is reported verbatim from the archived JSON logs under \leanid{data/}.}
+\label{tab:fineweb-sweep}
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
 \resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Normalizer Sweep (JSON)} & \textbf{LR} & \textbf{PE 1.01} & \textbf{Keller Jordan} & \textbf{Ours R3} & \textbf{Ours R5} & \textbf{Ours R6} & \textbf{Ours R7} \\
+\midrule
+Frobenius (eager, \leanid{qknorm}) & $0.030$ & $5.2647$ & $5.2114$ & --- & --- & $5.3000$ & $5.3838$ \\
+Frobenius (compiled, \leanid{warm\_pi}) & $0.030$ & $5.2622$ & $5.2011$ & --- & --- & --- & --- \\
+Warm 1-PI (eager, \leanid{qknorm}) & $0.020$ & fail @ 1 & fail @ 1 & fail @ 1 & fail @ 1 & fail @ 1 & fail @ 1 \\
+Warm 1-PI (compiled, \leanid{warm\_pi}) & $0.020$ & @ 2 ($1.026$) & @ 36 ($1.435$) & @ 19 ($1.126$) & @ 21 ($1.261$) & @ 2 ($1.070$) & @ 21 ($1.167$) \\
+Warm 3-PI (\leanid{warm3pi}) & $0.020$ & @ 2 ($1.026$) & @ 35 ($2.325$) & @ 18 ($1.182$) & @ 28 ($1.893$) & @ 2 ($1.069$) & @ 40 ($1.242$) \\
+Warm 3-PI (\leanid{warm3pi}) & $0.030$ & --- & --- & --- & @ 24 ($1.297$) & --- & @ 24 ($1.205$) \\
+Blk4 3-PI (\leanid{block\_pi}) & $0.020$ & @ 2 ($1.026$) & \textbf{$5.1423$} & @ 23 ($1.116$) & @ 56 ($1.237$) & @ 2 ($1.069$) & @ 107 ($1.156$) \\
+Blk4 3-PI (\leanid{block\_pi}) & $0.030$ & --- & --- & --- & @ 172 ($1.243$) & --- & --- \\
+Blk4 4-PI + $1.05\times$ (\leanid{showdown}) & $0.017$/$0.020$ & @ 26 ($1.049$) & $5.1410$ ($0.020$) & @ 113 ($1.175$) & $5.1273$ ($0.017$) & @ 117 ($1.133$) & $5.1654$ ($0.020$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Archived single-seed exploratory 162.2M-parameter modern GPT-2 on pinned \texttt{FineWeb-10B} (\leanid{889765ea1f90}, 500 steps $= 16.38\mathrm{M}$ tokens, NVIDIA RTX PRO 6000 Blackwell). Explicit learning rates are shown in every row; note that R5 ($\mathrm{lr}=0.017$) and Keller Jordan ($\mathrm{lr}=0.020$) were \emph{unmatched} in this exploratory run (see Table~\ref{tab:fineweb-3seed} for the controlled 3-seed matched-LR comparison).}
+\label{tab:fineweb}
+\scriptsize
+\setlength{\tabcolsep}{3.2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+\textbf{Optimizer (162.2M GPT-2, FineWeb-10B)} & \textbf{LR} & \textbf{Val @ 100} & \textbf{Val @ 200} & \textbf{Val @ 300} & \textbf{Val @ 400} & \textbf{Val @ 500} & \textbf{Time (500 st)} \\
+\midrule
+AdamW (eager ref.) & $0.0015$ & $7.3720$ & $6.9073$ & $6.6550$ & $6.4952$ & $6.4221$ & $158.7$\,s \\
+Polar Express 1.01 (Frob, 5-step) & $0.030$ & $6.3688$ & $5.8796$ & $5.5766$ & $5.3665$ & $5.2622$ & $82.4$\,s \\
+Keller Jordan 5 (Frob, 5-step) & $0.030$ & $6.2907$ & $5.8115$ & $5.5116$ & $5.3053$ & $5.2011$ & $81.8$\,s \\
+Polar Express 1.01 (Blk4 4-PI, $1.05\times$) & $0.017$ & \multicolumn{5}{c}{NS\_BLOWUP @ step 26 (layer 14, eff.\ overshoot $1.0488$)} & $4.9$\,s \\
+Ours R3 Robust-5\% (Blk4 4-PI, $1.05\times$) & $0.017$ & $6.2288$ & \multicolumn{4}{c}{NS\_BLOWUP @ step 113 (layer 36, eff.\ overshoot $1.1749$)} & $22.3$\,s \\
+Ours R6 Fast-4 (Blk4 4-PI, $1.05\times$) & $0.017$ & $6.2525$ & \multicolumn{4}{c}{NS\_BLOWUP @ step 117 (layer 2, eff.\ overshoot $1.1329$)} & $22.8$\,s \\
+Keller Jordan 5 (Blk4 4-PI, $1.05\times$) & $0.020$ & $6.2280$ & $5.7367$ & $5.4450$ & $5.2419$ & $5.1410$ & $98.4$\,s \\
+Ours R7 Ultra-3 (3-st, Blk4 4-PI, $1.05\times$) & $0.020$ & $6.3106$ & $5.7811$ & $5.4860$ & $5.2740$ & $5.1654$ & $95.7$\,s \\
+Ours R5 $\varepsilon 10^{-2}$-10\% (5-st, Blk4 4-PI, $1.05\times$) & $0.017$ & $6.2438$ & $5.7247$ & $5.4321$ & $5.2290$ & $5.1273$ & $99.0$\,s \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Controlled 3-seed matched-LR comparison (R5 vs.\ Keller Jordan).}
+To eliminate the unmatched-LR and single-seed confounds of Table~\ref{tab:fineweb}, we executed a controlled paired 3-seed matched-LR benchmark (\leanid{experiments/eval\_fineweb\_3seed\_matched\_lr.py}, recorded in \leanid{data/fineweb\_3seed\_matched\_lr\_results.json}) on an NVIDIA RTX PRO 6000 Blackwell Server Edition (\leanid{sm\_120}, 95.0\,GB VRAM, PyTorch~2.8.0+cu129) comparing \leanid{R5\_e2\_10pct\_5} against \leanid{KellerJordan\_5} under \emph{identical} Block-4 4-PI + $1.05\times$ normalization, identical per-seed model initialization, identical per-seed disjoint $16.38\mathrm{M}$-token \texttt{FineWeb-10B} slices (pinned revision \leanid{889765ea1f90}, SHA-256 verified), and equal learning rates $\mathrm{lr} \in \{0.017, 0.020\}$ across seeds $20261223$, $20261224$, and $20261225$.
+All $12/12$ runs completed cleanly with $0\%$ blowups ($\approx 95.4$\,s / 500 steps, $\approx 171.7\mathrm{k}$\,tok/s, $\mathrm{ov}_{\mathrm{med}} = 0.9524$, $\mathrm{ov}_{\max} \le 1.1008$).
+Table~\ref{tab:fineweb-3seed} and Figure~\ref{fig:blackwell}(b) report the full results:
+\begin{itemize}
+\item \textbf{Matched $\mathrm{lr}=0.017$:} R5 attains $5.1257 \pm 0.0008$ ($5.1259, 5.1263, 5.1248$) versus Keller Jordan $5.1312 \pm 0.0036$ ($5.1337, 5.1271, 5.1327$), a modest paired difference of $-0.0055 \pm 0.0041$ nats in favor of R5 (less than half the unmatched single-seed gap).
+\item \textbf{Matched $\mathrm{lr}=0.020$:} Keller Jordan attains $5.1447 \pm 0.0052$ ($5.1409, 5.1425, 5.1506$) versus R5 $5.1501 \pm 0.0015$ ($5.1499, 5.1487, 5.1517$), a paired difference of $+0.0054 \pm 0.0040$ nats in favor of Keller Jordan---almost identical in magnitude and opposite in sign.
+\item \textbf{Key empirical takeaway:} Both schedules benefit substantially from $\mathrm{lr}=0.017$ over $\mathrm{lr}=0.020$ ($-0.0135$ nats for Keller Jordan, $-0.0244$ nats for R5), demonstrating that the earlier single-seed $0.0137$-nat difference ($5.1273$ vs.\ $5.1410$) was predominantly a learning-rate mismatch. At equal learning rates, R5 and Keller Jordan are near-parity within $\pm 0.0055$ nats (with R5 exhibiting lower cross-seed variance $0.0008$/$0.0015$ vs.\ $0.0036$/$0.0052$ over $n=3$ seeds), while the main $5.20 \to 5.13$ ($\approx 0.07$-nat) gain over Frobenius Muon is attributable to the Block-4 4-PI + $1.05\times$ spectral normalizer rather than the polynomial schedule alone.
+\end{itemize}
+
+\begin{table}[htbp]
+\centering
+\caption{Controlled 3-seed paired matched-LR comparison of R5 vs.\ Keller Jordan on 162.2M GPT-2 (\texttt{FineWeb-10B}, 500 steps $= 16.38\mathrm{M}$ tokens/run, identical Block-4 4-PI + $1.05\times$ normalizer, NVIDIA RTX PRO 6000 Blackwell, \leanid{data/fineweb\_3seed\_matched\_lr\_results.json}). All 12/12 runs complete with $0\%$ blowups.}
+\label{tab:fineweb-3seed}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
-\textbf{Optimizer (162.2M GPT-2, FineWeb-10B)} & \textbf{Val @ 100} & \textbf{Val @ 200} & \textbf{Val @ 300} & \textbf{Val @ 400} & \textbf{Val @ 500} & \textbf{Time (500 st)} \\
+\textbf{Matched LR / Schedule} & \textbf{Seed 20261223} & \textbf{Seed 20261224} & \textbf{Seed 20261225} & \textbf{Mean $\pm$ Std} & \textbf{Paired R5 $-$ KJ} & \textbf{Max Overshoot} \\
 \midrule
-AdamW ($\mathrm{lr}=1.5\times 10^{-3}$, eager ref.) & --- & --- & --- & --- & $6.4221$ & $158.7$\,s \\
-Polar Express 1.01 (Frob, 5-step) & $6.3688$ & $5.8796$ & $5.5766$ & $5.3665$ & $5.2622$ & $82.4$\,s \\
-Keller Jordan 5 (Frob, 5-step) & $6.2907$ & $5.8115$ & $5.5116$ & $5.3053$ & $5.2011$ & $81.8$\,s \\
-Polar Express 1.01 (Blk4 4-PI, $1.05\times$) & \multicolumn{5}{c}{\textbf{NS\_BLOWUP @ step 26} (layer 14, eff.\ overshoot $1.0488$)} & $4.9$\,s \\
-Keller Jordan 5 (Blk4 4-PI, $1.05\times$) & $\mathbf{6.2280}$ & $5.7367$ & $5.4450$ & $5.2419$ & $5.1410$ & $98.4$\,s \\
-Ours R7 Ultra-3 (3-step, Blk4 4-PI, $1.05\times$) & $6.3106$ & $5.7811$ & $5.4860$ & $5.2740$ & $5.1654$ & $\mathbf{95.7}$\,s \\
-Ours R5 $\varepsilon 10^{-2}$-10\% (5-st, Blk4 4-PI, $1.05\times$) & $6.2438$ & $\mathbf{5.7247}$ & $\mathbf{5.4321}$ & $\mathbf{5.2290}$ & $\mathbf{5.1273}$ & $99.0$\,s \\
+$\mathrm{lr}=0.017$ --- Ours R5 (5-st) & $5.1259$ & $5.1263$ & $5.1248$ & $5.1257 \pm 0.0008$ & $-0.0055 \pm 0.0041$ & $1.0395$ \\
+$\mathrm{lr}=0.017$ --- Keller Jordan (5-st) & $5.1337$ & $5.1271$ & $5.1327$ & $5.1312 \pm 0.0036$ & --- & $1.1008$ \\
+\midrule
+$\mathrm{lr}=0.020$ --- Keller Jordan (5-st) & $5.1409$ & $5.1425$ & $5.1506$ & $5.1447 \pm 0.0052$ & $+0.0054 \pm 0.0040$ & $0.9991$ \\
+$\mathrm{lr}=0.020$ --- Ours R5 (5-st) & $5.1499$ & $5.1487$ & $5.1517$ & $5.1501 \pm 0.0015$ & --- & $1.0422$ \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -588,14 +654,14 @@ Ours R5 $\varepsilon 10^{-2}$-10\% (5-st, Blk4 4-PI, $1.05\times$) & $6.2438$ & 
 \begin{figure}[htbp]
 \centering
 \includegraphics[width=\textwidth]{figures/fig5_blackwell_gpu.pdf}
-\caption{Native NVIDIA RTX PRO 6000 Blackwell (\leanid{sm\_120}, CUDA \bfsixteen{}) hardware benchmarks: (a) $2048\times 2048$ matrix polar error under 2-step power iteration vs.\ Frobenius normalization, where R5 avoids Polar Express's $100\%$ blowup and achieves $38.9\times$ tighter accuracy than Frobenius Polar Express; (b) 162.2M-parameter modern GPT-2 (RoPE+QK-Norm+ReLU$^2$) pretraining on \texttt{FineWeb-10B} ($16.4\mathrm{M}$ tokens), where R5 achieves the best validation loss ($5.1273$), 3-step R7 ($5.1654$) beats both 5-step Frobenius baselines, and $1.01$-padded Polar Express still blows up at step~26 even with $1.05\times$ extra padding.}
+\caption{Native NVIDIA RTX PRO 6000 Blackwell (\leanid{sm\_120}, CUDA \bfsixteen{}) hardware benchmarks: (a) $2048\times 2048$ matrix polar error under 2-step power iteration vs.\ Frobenius normalization (noting that the $38.9\times$ ratio vs.\ Frobenius Polar Express reflects primarily the normalizer shift, whereas R5 is $34.8\times$ tighter than matched 2-PI Keller Jordan while R3/R6/PE blow up under 2-PI); (b) controlled 3-seed matched-LR 162.2M GPT-2 pretraining on \texttt{FineWeb-10B} under identical Block-4 4-PI + $1.05\times$ normalization (error bars show $\pm 1$ std over 3 seeds; Frobenius baselines at $\mathrm{lr}=0.030$ and archived Polar Express step-26 blowup shown for reference), illustrating that the $5.20 \to 5.13$ gain stems from the Block-4 PI normalizer while matched-LR R5 and Keller Jordan sit within $\pm 0.0055$ nats ($5.1257$ vs.\ $5.1312$ at $\mathrm{lr}=0.017$; $5.1501$ vs.\ $5.1447$ at $\mathrm{lr}=0.020$).}
 \label{fig:blackwell}
 \end{figure}
 
 \section{Conclusion}
 
-We have established a pure-kernel Lean 4.37.0 certification pipeline uniting hardware-exact IEEE-754 \bfsixteen{} Newton--Schulz schedules, exact ray-blowup counterexamples for \bfsixteen{}-rounded Polar Express, universal single-step cubic optimality and quintic Chebyshev lower bounds, and nonconvex spectral-smoothness PEP convergence bounds including an exact zero-gap 1D $C^{1,1}_L$ ($F_{-L,L}$) rate matched by an explicit globally $C^{1,1}_L$ piecewise-quadratic spline witness for every $T \ge 0$.
-Two concrete directions remain open for future formalization: (i) extending the exact zero-gap interpolation theorem from 1D / rank-1 trajectories to multi-dimensional spectral-norm smoothness, and (ii) formally coupling matrix-level floating-point GEMM rounding bounds (including off-diagonal perturbation propagation in $X X^\top$) directly into the scalar additive noise parameter $\rho$.
+We have established a pure-kernel Lean 4.37.0 certification pipeline (168/168 audited public theorems: 76 domain theorems + 92 \leanid{OrderedField}/\leanid{QRat} foundation lemmas) uniting hardware-exact IEEE-754 \bfsixteen{} Newton--Schulz schedules, exact ray-blowup boundary counterexamples for \bfsixteen{}-rounded Polar Express under estimator overshoot, universal single-step cubic optimality and quintic Chebyshev lower bounds, conditional nonconvex descent bounds over abstract trajectory hypothesis bundles, and an exact zero-gap 1D scalar $C^{1,1}_L$ ($F_{-L,L}$) PEP rate matched by an explicit globally $C^{1,1}_L$ piecewise-quadratic spline witness for every $T \ge 0$.
+Three concrete directions remain open for future formalization: (i) extending the exact zero-gap interpolation theorem from 1D scalar / rank-1 trajectories to multi-dimensional spectral-norm smoothness, (ii) formally proving that matrix-level \bfsixteen{} Muon iterates satisfy the \leanid{descent} hypothesis currently assumed in \leanid{InexactMuonTrajectory} and \leanid{MomentumMuonTrajectory}, and (iii) designing adaptive spectral-norm estimators that eliminate the $>1.10$ transient overshoots observed in real Transformer pretraining.
 
 \appendix
 
@@ -608,6 +674,7 @@ Table~\ref{tab:hex} lists the exact 16-bit IEEE-754 \bfsixteen{} hexadecimal enc
 \caption{Exact IEEE-754 \bfsixteen{} hexadecimal encodings $(a_t, b_t, c_t)$ for schedules R1--R8 (zero rounding error on hardware).}
 \label{tab:hex}
 \scriptsize
+\renewcommand{\arraystretch}{0.88}
 \setlength{\tabcolsep}{3pt}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lcclcc@{}}
@@ -642,6 +709,7 @@ R4 Step 5 & \texttt{4028, bff9, 3ee6} & $(21/8, -249/128, 115/256)$ & & & \\
 \end{table}
 
 \begin{thebibliography}{9}
+\enlargethispage{2.5\baselineskip}
 
 \bibitem{Amsel2025PolarExpress}
 N.~Amsel, D.~Persson, C.~Musco, and R.~M.~Gower,

@@ -3,7 +3,9 @@ import MuonCert
 /-!
 # Complete Pure-Kernel Axiom Audit (`MuonCert.Audit` — 100% Coverage: 168/168 Public Theorems)
 
-Prints `#print axioms` for EVERY public theorem across all modules of `MuonCert`.
+Prints `#print axioms` for EVERY public theorem across all modules of `MuonCert`
+(76 Muon/PEP/BF16/Chebyshev/Bernstein domain theorems + 92 generic `OrderedField`/`QRat`
+foundation lemmas = 168 total).
 All theorems must depend strictly on a subset of `{propext, Classical.choice, Quot.sound}`
 (zero custom axioms, zero `sorryAx`, zero `Lean.ofReduceBool`, zero `Lean.trustCompiler`).
 -/

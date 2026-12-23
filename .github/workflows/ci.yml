@@ -1,4 +1,4 @@
-name: Pure-Kernel Muon BF16 & PEP Verification (v1.3.0)
+name: Pure-Kernel Muon BF16 & PEP Verification (v1.3.1)
 
 on:
   push:
@@ -14,22 +14,122 @@ jobs:
         run: |
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> $GITHUB_PATH
-      - name: Build MuonCert & Audit 168/168 Public Theorems
+      - name: Build MuonCert & Exact Declared-vs-Audited Theorem Set Audit (168/168)
         working-directory: lean
         run: |
           lake build MuonCert MuonCert.Audit
           lake env lean MuonCert/Audit.lean 2>&1 | python3 -c '
-          import sys, re
+          import pathlib, re, sys
+
+          def strip_comments(src: str) -> str:
+              out, i, n, depth, in_str = [], 0, len(src), 0, False
+              while i < n:
+                  if depth > 0:
+                      if src[i:i+2] == "/-":
+                          depth += 1; i += 2
+                      elif src[i:i+2] == "-/":
+                          depth -= 1; i += 2
+                      else:
+                          if src[i] == "\n":
+                              out.append("\n")
+                          i += 1
+                  elif in_str:
+                      if src[i] == "\\" and i + 1 < n:
+                          i += 2
+                      elif src[i] == "\"":
+                          in_str = False; i += 1
+                      else:
+                          if src[i] == "\n":
+                              out.append("\n")
+                          i += 1
+                  else:
+                      if src[i:i+2] == "/-":
+                          depth = 1; i += 2
+                      elif src[i:i+2] == "--":
+                          while i < n and src[i] != "\n":
+                              i += 1
+                      elif src[i] == "\"":
+                          in_str = True; i += 1
+                      else:
+                          out.append(src[i]); i += 1
+              return "".join(out)
+
+          def parse_public_theorems(path: pathlib.Path):
+              clean = strip_comments(path.read_text(encoding="utf-8"))
+              ns_stack, block_stack, thms = [], [], []
+              for raw in clean.splitlines():
+                  line = raw.strip()
+                  if not line:
+                      continue
+                  m_ns = re.match(r"^namespace\s+([A-Za-z0-9_.\x27]+)", line)
+                  if m_ns:
+                      parts = m_ns.group(1).split(".")
+                      block_stack.append(("ns", parts))
+                      ns_stack.extend(parts)
+                      continue
+                  m_sec = re.match(r"^section(?:\s+([A-Za-z0-9_.\x27]+))?", line)
+                  if m_sec:
+                      block_stack.append(("sec", m_sec.group(1) or ""))
+                      continue
+                  m_end = re.match(r"^end(?:\s+([A-Za-z0-9_.\x27]+))?", line)
+                  if m_end:
+                      if block_stack:
+                          kind, val = block_stack.pop()
+                          if kind == "ns":
+                              for _ in val:
+                                  if ns_stack:
+                                      ns_stack.pop()
+                      continue
+                  if re.match(r"^(?:private|protected|local)\s+", line):
+                      continue
+                  m_thm = re.match(r"^(?:@\[[^\]]*\]\s*)*(?:theorem|lemma)\s+([A-Za-z0-9_.\x27]+)", line)
+                  if m_thm:
+                      name = m_thm.group(1)
+                      full = ".".join(ns_stack + [name]) if ns_stack else name
+                      thms.append(full)
+              return thms
+
+          lean_dir = pathlib.Path("MuonCert")
+          declared_by_file = {}
+          declared_list = []
+          for p in sorted(lean_dir.glob("*.lean")):
+              if p.name == "Audit.lean":
+                  continue
+              ts = parse_public_theorems(p)
+              declared_by_file[p.name] = ts
+              declared_list.extend(ts)
+          declared_set = set(declared_list)
+          assert len(declared_list) == len(declared_set), "Duplicate public theorem names detected"
+
           txt = sys.stdin.read()
           allowed = {"propext", "Classical.choice", "Quot.sound"}
-          entries = re.findall(r"'\''([^'\'']+)'\'' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", txt, re.S)
+          entries = re.findall(
+              r"\x27([^\x27]+)\x27 (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)",
+              txt, re.S
+          )
+          audited_names = [name for name, _ in entries]
+          audited_set = set(audited_names)
+          assert len(audited_names) == len(audited_set), "Duplicate #print axioms entries in Audit.lean"
+
+          missing = sorted(declared_set - audited_set)
+          extra = sorted(audited_set - declared_set)
+          assert not missing and not extra, f"Declared vs Audited mismatch: missing={missing}, extra={extra}"
+
           bad = []
           for name, axs in entries:
               for a in [x.strip() for x in axs.split(",") if x.strip()]:
                   if a not in allowed:
                       bad.append((name, a))
-          print(f"AXIOM AUDIT: {len(entries)}/168 theorems verified, forbidden={len(bad)}")
-          assert len(entries) == 168, f"Expected 168 theorems, got {len(entries)}"
+
+          of_count = len(declared_by_file.get("OrderedField.lean", []))
+          domain_count = len(declared_set) - of_count
+          print(
+              f"AXIOM AUDIT PASS: {len(audited_set)}/{len(declared_set)} exact set equality "
+              f"({domain_count} domain + {of_count} OrderedField/QRat), forbidden={len(bad)}"
+          )
+          assert domain_count == 76 and of_count == 92 and len(declared_set) == 168, (
+              f"Unexpected breakdown: domain={domain_count}, OrderedField={of_count}"
+          )
           assert len(bad) == 0, f"Forbidden axioms: {bad}"
           '
 
@@ -48,6 +148,55 @@ jobs:
       - name: Verify SHA-256 Data Checksums
         run: |
           cd data && sha256sum -c SHA256SUMS.txt
+      - name: Verify Key Benchmark JSON Numbers Match README and Manuscript
+        run: |
+          python3 -c '
+          import json, pathlib
+
+          root = pathlib.Path(".")
+          readme = (root / "README.md").read_text(encoding="utf-8")
+          tex = (root / "paper" / "Muon_Minimax_BF16_PEP_Lean4.tex").read_text(encoding="utf-8")
+
+          def load(name):
+              return json.loads((root / "data" / name).read_text(encoding="utf-8"))
+
+          res_gpu = load("gpu_rtx_pro_6000_results.json")
+          res_enw = load("gpu_rtx_pro_6000_enwik8.json")
+          res_blk = load("gpu_rtx_pro_6000_fineweb_block_pi.json")
+          res_fw = load("gpu_rtx_pro_6000_fineweb_final_showdown.json")
+          res_wpi = load("gpu_rtx_pro_6000_fineweb_warm_pi.json")
+          res_3s = load("fineweb_3seed_matched_lr_results.json")
+
+          tokens = [
+              format(res_gpu["benchmark_a_matrix_polar"]["polar_1024"]["kappa1e3_eta0"]["R1_Clean_5"]["median_op_err"], ".4f"),
+              format(res_gpu["benchmark_a_matrix_polar"]["polar_1024"]["kappa1e3_eta0p9_LEAN_THRESHOLD"]["R3_Robust5_5"]["median_op_err"], ".4f"),
+              format(res_gpu["benchmark_b_power_iter"]["methods"]["Ours R5_e2_10pct (2-step PI)"]["median_op_err"], ".4f"),
+              format(res_gpu["benchmark_b_power_iter"]["methods"]["PolarExpress_101 (Frob norm)"]["median_op_err"], ".4f"),
+              format(res_gpu["benchmark_b_power_iter"]["methods"]["KellerJordan_5 (2-step PI)"]["median_op_err"], ".4f"),
+              format(res_gpu["benchmark_c_gpt_85m"]["runs"]["Muon KellerJordan (Frob, 5-step)"]["final_val_loss"], ".4f"),
+              format(res_enw["runs"]["KellerJordan 5 (Frob, lr=0.02)"]["final_val_loss"], ".4f"),
+              format(res_enw["runs"]["Ours R1 Clean (Frob, 5-st)"]["final_val_loss"], ".4f"),
+              format(res_enw["runs"]["PolarExpress 1.01 (Frob, 5-st)"]["final_val_loss"], ".4f"),
+              format(res_enw["runs"]["Ours R6 Fast-4 (Frob, 4-st)"]["final_val_loss"], ".4f"),
+              format(res_blk["runs"]["KellerJordan 5 (Blk4 3-PI, 0.02)"]["final_val_loss"], ".4f"),
+              format(res_wpi["runs"]["KellerJordan 5 (Frob, ref)"]["final_val_loss"], ".4f"),
+              format(res_wpi["runs"]["PolarExpress 1.01 (Frob, ref)"]["final_val_loss"], ".4f"),
+              format(res_fw["runs"]["Ours R5 e2-10% (Blk4 4-PI, 1.05x, 0.017)"]["final_val_loss"], ".4f"),
+              format(res_fw["runs"]["KellerJordan 5 (Blk4 4-PI, 1.05x, 0.020)"]["final_val_loss"], ".4f"),
+              format(res_fw["runs"]["Ours R7 Ultra-3 (Blk4 4-PI, 1.05x, 0.020)"]["final_val_loss"], ".4f"),
+          ]
+          for lr_key, s in res_3s["summary"].items():
+              assert s["n_seeds"] == 3, f"Expected 3 seeds for {lr_key}"
+              for field in ("R5_mean", "R5_std", "KJ_mean", "KJ_std"):
+                  if s[field] is not None:
+                      tokens.append(format(s[field], ".4f"))
+
+          missing_readme = [t for t in tokens if t not in readme]
+          missing_tex = [t for t in tokens if t not in tex]
+          assert not missing_readme, f"JSON numbers missing from README.md: {missing_readme}"
+          assert not missing_tex, f"JSON numbers missing from paper/*.tex: {missing_tex}"
+          print(f"JSON-TO-DOCS SYNC PASS: {len(tokens)} key GPU metrics verified in README.md and paper/*.tex")
+          '
 
   julia-verifier:
     runs-on: ubuntu-latest
